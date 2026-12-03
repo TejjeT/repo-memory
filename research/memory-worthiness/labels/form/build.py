@@ -47,7 +47,8 @@ def build() -> str:
     missing = set(order) ^ set(candidates)
     if missing:
         raise SystemExit(f"candidate files and TEMPLATE.csv disagree: {sorted(missing)}")
-    if any("selector" in c["md"].lower() and "guess" in c["md"].lower() for c in candidates.values()):
+    texts = [c["md"].lower() for c in candidates.values()]
+    if any("selector" in t and "guess" in t for t in texts):
         raise SystemExit("a candidate still carries selector guesses")
     data = {
         "order": order,

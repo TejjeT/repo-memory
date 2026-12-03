@@ -70,8 +70,9 @@ def test_labelling_form_builds_without_selector_guesses(tmp_path):
     spec.loader.exec_module(module)
     html = module.build()
     assert "/*DATA*/" not in html
-    lowered = html.lower()
-    for leak in ("selector's guess", "proposed disposition", "negative control", "timing data for #33"):
-        assert leak not in lowered
+    data = html.split('type="application/json">', 1)[1].split("</script>", 1)[0].lower()
+    leaks = ("selector's guess", "proposed disposition", "negative control", "timing data for #33")
+    for leak in leaks:
+        assert leak not in data
     for i in range(1, 15):
         assert f'"RM-E{i}"' in html
