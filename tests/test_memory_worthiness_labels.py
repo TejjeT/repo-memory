@@ -62,3 +62,16 @@ def test_single_reviewer_reports_nothing(agreement, tmp_path, capsys):
     path = write(tmp_path / "r1.csv", {"RM-C1": "keep"})
     assert agreement.main([str(path)]) == 2
     assert "at least two" in capsys.readouterr().err
+
+
+def test_labelling_form_builds_without_selector_guesses(tmp_path):
+    spec = importlib.util.spec_from_file_location("build_form", BASE / "labels/form/build.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    html = module.build()
+    assert "/*DATA*/" not in html
+    lowered = html.lower()
+    for leak in ("selector's guess", "proposed disposition", "negative control", "timing data for #33"):
+        assert leak not in lowered
+    for i in range(1, 15):
+        assert f'"RM-E{i}"' in html

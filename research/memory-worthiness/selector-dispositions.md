@@ -7,9 +7,19 @@ human judgments and do not count toward agreement.
 
 ## Candidates from this repository (RM-C1 to RM-C6)
 
-Moved verbatim from `candidates.md` on 2026-11-16.
+Moved verbatim from `candidates.md`: proposed dispositions and the summary on
+2026-11-16; the "Alternatives" and "Timing data for #33" paragraphs on
+2026-12-03, because they also reveal the selector's view.
 
 ### RM-C1
+
+**Alternatives.** A fixture-review checklist in `research/benchmark-framework.md`,
+or a test that scans fixtures for assertion IDs or words like "stale" and
+"current policy". A test catches only known patterns. The lesson is broader.
+
+**Timing data for #33.** Datable learned → missed → applied sequence:
+learned 10-04, missed 3 days later, surfaced 10-10, applied 10-16. Effort to
+rediscover: unknown.
 
 **Proposed disposition (selector, not a human label):** *keep*, plus add a
 checklist item. It is datable, consequential, missed once and not enforced.
@@ -18,11 +28,27 @@ rediscovery.
 
 ### RM-C2
 
+**Alternatives.** Fix the documents (PR #34), and mark superseded sections in
+place. Once the documents agree, ordinary retrieval is probably adequate.
+
+**Timing data for #33.** Clean approval → propagation case: decision
+timestamp, stale-document window and correction timestamp are all datable.
+Good candidate for a freshness/propagation measurement. Harm during the window
+is unobserved.
+
 **Proposed disposition (selector):** *uncertain*. Strong evidence of a stale
 window, but the cheaper fix (document hygiene) is now in flight. It becomes
 *do-not-keep* if docs stay consistent after PR #34.
 
 ### RM-C3
+
+**Alternatives.** Extract a shared receipt/manifest module so the procedure
+is code, not memory. This would likely prevent the receipt half. The
+fresh-history half is procedural and cannot be enforced by code.
+
+**Timing data for #33.** Datable established → missed (4 days later) →
+corrected sequence. Partial overlap with new requirements makes the "repeated
+discovery" share unclear.
 
 **Proposed disposition (selector):** *keep* for the procedural
 (fresh-history) part, *do-not-keep* for the receipt part, which should
@@ -31,15 +57,29 @@ become shared code instead. Reviewers may reasonably label the whole thing
 
 ### RM-C4
 
+**Alternatives.** Already enforced by tests.
+
+**Timing data for #33.** Not useful. There is nothing to propagate beyond
+the merge.
+
 **Proposed disposition (selector):** *do-not-keep*. Enforcement already
 covers it, and memory would duplicate the tests.
 
 ### RM-C5
 
+**Alternatives.** Already loaded via `AGENTS.md`. Could be hardened with an
+import-boundary test.
+
+**Timing data for #33.** None. Stable since inception.
+
 **Proposed disposition (selector):** *do-not-keep*. Repository instructions
 already deliver it. Adding an import test would be the better hardening.
 
 ### RM-C6
+
+**Alternatives.** Read `pyproject.toml`.
+
+**Timing data for #33.** Not useful.
 
 **Proposed disposition (selector):** *do-not-keep*. A textbook live-retrieval
 fact, included as a negative control.

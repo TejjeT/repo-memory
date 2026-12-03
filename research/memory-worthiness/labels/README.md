@@ -4,6 +4,18 @@ Issue #8. **No human labels exist yet.**
 
 ## For a reviewer
 
+**Easiest: the labelling form.** A private worksheet published for the
+maintainer at <https://claude.ai/artifact/D15e9BaMQYm49T4M6GB8uC> shows one
+candidate at a time, saves each reviewer's labels under their own account
+(another reviewer cannot read them), and lets Claude collect them for
+commit. A second reviewer needs the maintainer to share it with them at
+Contributor level. Its source is `form/template.html`, built from the
+candidate files by `form/build.py`, which never reads the selector's file.
+It can also export the same CSV as below.
+
+**Or by hand:**
+
+
 1. Read [`../annotation-guide.md`](../annotation-guide.md). Propose edits
    before you start; record the guide version you used.
 2. Copy `TEMPLATE.csv` to `<your-reviewer-id>.csv` (a pseudonym is fine).
@@ -24,9 +36,11 @@ Expect roughly five minutes per candidate.
 - RM-C1 to RM-C6 were published with the selector's proposed labels inline
   from 2026-11-04 (PR #35) until they were moved on 2026-11-16. A reviewer who
   read the earlier version has seen those guesses. Record that in `notes`.
-- The RM-C entries still contain "Alternatives" and "Timing data for #33"
-  paragraphs written by the selector, which hint at its view. The RM-E entries
-  were written without such paragraphs.
+- Until 2026-12-03 the RM-C entries also carried selector-written
+  "Alternatives" and "Timing data for #33" paragraphs, which hinted at its
+  view. Those have moved to `selector-dispositions.md`, so all 20 entries now
+  use comparable factual fields. The RM-C entries are still longer and more
+  detailed than the RM-E ones, because more is known about this repository.
 - The selector chose all 20 candidates knowing the project's thesis.
 
 ## After two or more reviewers have labelled

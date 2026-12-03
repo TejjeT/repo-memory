@@ -53,16 +53,10 @@ stale-guidance cue may explain the tie") and the #27 report cite the cue, so
 the supersession comparison could not discriminate. Capture cost of a rule: small (one sentence plus
 scope). Refresh cost: low; the rule is stable.
 
-**Alternatives.** A fixture-review checklist in `research/benchmark-framework.md`,
-or a test that scans fixtures for assertion IDs or words like "stale" and
-"current policy". A test catches only known patterns. The lesson is broader.
 
-**Timing data for #33.** Datable learned → missed → applied sequence:
-learned 10-04, missed 3 days later, surfaced 10-10, applied 10-16. Effort to
-rediscover: unknown.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
@@ -102,16 +96,10 @@ filed specifically because "a contributor following the current roadmap can
 restart completed work or add infrastructure rejected by the recorded v0
 decision." No instance of anyone actually building SQLite/REST is recorded.
 
-**Alternatives.** Fix the documents (PR #34), and mark superseded sections in
-place. Once the documents agree, ordinary retrieval is probably adequate.
 
-**Timing data for #33.** Clean approval → propagation case: decision
-timestamp, stale-document window and correction timestamp are all datable.
-Good candidate for a freshness/propagation measurement. Harm during the window
-is unobserved.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
@@ -154,16 +142,10 @@ protocol and downgraded. About six review-fix commits in PR #26, though some
 of those added *new* requirements (manifest completeness, prompt binding)
 rather than re-learning old ones. Effort hours: unknown.
 
-**Alternatives.** Extract a shared receipt/manifest module so the procedure
-is code, not memory. This would likely prevent the receipt half. The
-fresh-history half is procedural and cannot be enforced by code.
 
-**Timing data for #33.** Datable established → missed (4 days later) →
-corrected sequence. Partial overlap with new requirements makes the "repeated
-discovery" share unclear.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
@@ -194,13 +176,10 @@ from the commit.
 
 **Costs observed.** None after the fix. No reintroduction recorded.
 
-**Alternatives.** Already enforced by tests.
 
-**Timing data for #33.** Not useful. There is nothing to propagate beyond
-the merge.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
@@ -231,13 +210,10 @@ retrieval.
 
 **Costs observed.** No violation recorded.
 
-**Alternatives.** Already loaded via `AGENTS.md`. Could be hardened with an
-import-boundary test.
 
-**Timing data for #33.** None. Stable since inception.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
@@ -263,12 +239,10 @@ source of truth and is one file read away.
 
 **Costs observed.** Negligible. The older instructions still worked.
 
-**Alternatives.** Read `pyproject.toml`.
 
-**Timing data for #33.** Not useful.
 
-**Proposed disposition (selector):** moved to
-[`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
+**Proposed disposition, alternatives and #33 timing notes (selector):** moved
+to [`selector-dispositions.md`](selector-dispositions.md) so reviewers can read
 this file before labelling.
 
 ---
