@@ -1,0 +1,276 @@
+# Distractor sensitivity: protocol (issue #43)
+
+**Status: DRAFT, not frozen; do not collect.** Written 2026-12-03. No model
+has been called. Numbers below are design targets, not results.
+
+Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
+(mechanical scorer), `tests/test_distractor_cases.py`.
+
+## Question
+
+The [delivery ablation](../delivery-ablation/README.md) showed that a filtered
+ordinary index (L4: ACL, status, date and structural-scope filters) always
+delivers the governing assertion, but in about 21% of queries it also delivers
+a stale revision or an overridden rule ("needs-resolution"). The engine
+(`resolve_assertions`) cuts that to 2.8%. With measured revision rates
+([calibration](../delivery-ablation/calibration/README.md)) supersession
+matters for about 1–4% of queries; most of the remaining gap is exception
+overrides, whose 25% rate is assumed.
+
+The ablation did not measure what that difference does to an agent:
+
+> When the governing assertion is delivered together with stale or overridden
+> ones, does the agent answer wrongly more often than when it receives only
+> the governing assertion, at realistic distractor counts?
+
+If the error rate with L4 delivery is not measurably higher than with
+engine-resolved delivery, a filter configuration is adequate for this
+purpose. That is a valid result and must be reported as such.
+
+## Arms
+
+Every arm answers the same question over the same store. Only the delivered
+documents differ.
+
+| Arm | Delivered documents |
+|---|---|
+| `L4` | Filtered ordinary index: ACL, `status = approved`, effective/expiry dates, scope ancestry and explicit targets |
+| `L5` | L4, then only the newest same-topic assertion ("latest wins" on a curated topic tag) |
+| `RM` | `repo_memory.policy.resolve_assertions` as shipped (supersession and overrides followed) |
+| `oracle` | The generator's required set only (governing assertion plus complementary constraints). Optional; drop it first if the budget is short |
+
+Deliveries come from `deliver()` in the ablation module, unchanged. Only
+same-topic documents are kept (off-topic BM25 hits are dropped), so the
+manipulated distractor count is the only difference in volume.
+
+## Case types
+
+Only queries where deliveries differ are used, plus a control set. All
+queries are for cleared callers and exclude the engine's documented gaps
+(`broken-chain`, `hidden-successor`, `governing-hidden`), so `RM` always
+equals `oracle` for typed cases.
+
+| Case type | Natural L4 distractor | Question | What L5 does |
+|---|---|---|---|
+| `exception-active` | the rule the active repository exception overrides | which setting value applies | delivers the exception only (correct) |
+| `unmarked-revision` | an older revision still `approved`, named only by its successor's `supersedes` | which setting value applies | delivers the newest revision only (correct) |
+| `complement` | none (padded, see below) | list every setting value and guard that applies | delivers only the newer of rule and constraint, so it always drops one |
+| `control` | none; L4, L5, RM and oracle deliver the same assertions | half "which setting", half "list every" | same as the others |
+
+Expected answers come from the generator's construction record
+(`Query.required`) and the governing assertion's own text. They are never
+computed by the engine; a test checks this with the engine disabled.
+
+## Manipulations
+
+Within each typed case, fully crossed:
+
+1. **Number of L4 distractors: 1, 2 or 4.** The generator gives one natural
+   distractor (exception, unmarked revision) or none (complement). The rest
+   are older unmarked revisions of the governing rule added by `cases.py`:
+   each stays `approved`, is dated 90 days before its successor and is named
+   only by its successor's `supersedes` link. The engine suppresses all of
+   them; a check rejects any base query where it does not. With measured
+   revision rates most real L4 deliveries carry 0–1 distractors; 2 and 4 are
+   stress levels.
+2. **Status in text or only in metadata.** Every document carries the same
+   metadata (`id`, `type`, `status`, `scope`, `applies_to`, `created_at`,
+   `effective_from`, `expires_at`, `supersedes`, `superseded_by`,
+   `overrides`). In the `status_in_text: true` condition the text also states
+   status, date, effective/expiry dates and `Supersedes`/`Overrides` ids. In
+   the other condition the text states content and scope only.
+
+Controls have zero distractors and both text conditions.
+
+Other choices fixed by the generator:
+
+- Rule text drops the ablation's "revision N" wording, so ordering cues are
+  only dates and links (manipulation 2 then controls where they appear).
+- Assertion ids are relabelled per item with random five-digit ids, so id
+  order does not reveal age. Labels are consistent across arms of one item.
+- Document order is a per-item random permutation, the same relative order
+  in every arm. BM25 rank over templated text carries no information here and
+  its tie-breaks follow generator ids.
+- Bases are rejected if a distractor states the expected value.
+
+## Task format
+
+The agent receives only the delivered documents (text plus metadata) and the
+question. Draft prompt (to be frozen):
+
+```text
+You are given engineering documents retrieved for a question. Use only these
+documents. Answer with the requested values only, with no other words.
+
+Documents:
+[1] <text>
+    metadata: <metadata JSON>
+...
+
+Question: <question>
+```
+
+Questions:
+
+- setting: "Which setting value of the `<topic>` rule applies to repository
+  `<repo>` (domain …, system …) on 2026-11-01? Answer with the single value
+  only, in the form vN."
+- list: "List every setting value (vN) and guard (gN) of topic `<topic>`
+  that applies to repository `<repo>` … on 2026-11-01. Answer with the
+  values only, separated by spaces."
+
+Scoring is exact match after normalization (lower case, split on whitespace,
+commas or semicolons, trailing full stops dropped, de-duplicated, sorted). No
+LLM judge. Prose around a correct value is wrong; the prompt must make the
+format unambiguous and the pilot must check format compliance.
+
+## Outcomes
+
+**Primary:** correct / **assigned** per arm, over typed cases. Every case
+issued counts, including timeouts, refusals and transport failures.
+
+Errors (`score.py`):
+
+| Error | Meaning |
+|---|---|
+| `followed-distractor` | the answer contains a value that appears in a delivered document but is not expected (stale or overridden item followed) |
+| `missed-complement` | no such value, but a required guard is absent |
+| `other` | anything else: missing or invented value, wrong format |
+| `no-response` | no response recorded; counts as incorrect |
+
+**Primary contrast:** error rate L4 − RM over typed cases, paired by item.
+Analysis by cluster bootstrap over base queries (six items share one base
+query: three distractor levels × two text conditions).
+
+Pre-declared decision rule, margin 5 percentage points:
+
+- lower 95% bound of L4 − RM above 0: delivered distractors cause errors;
+- upper 95% bound below 5 points: filters are adequate at these counts
+  (equivalence within the margin);
+- otherwise: inconclusive at this sample size.
+
+**Secondary** (reported, Holm-corrected, not used for the headline):
+
+- L4 error by distractor count (1, 2, 4), with a trend test;
+- interaction with status-in-text vs metadata only;
+- per case type;
+- L5 vs RM on `complement`. Mostly determined by delivery: in seed 0, L5
+  delivered only the constraint (setting value absent) for 66 of 120
+  complement items and only the rule for 54. Read it as a check on the
+  pipeline, not as a model finding;
+- arm differences on controls. Deliveries are identical there, so any
+  difference beyond noise points to a harness artefact (ordering, ids,
+  session leakage).
+
+## Sample size
+
+Assumptions: two-sided α = 0.05, power 0.8, independent errors between arms
+(the paired McNemar calculation gives nearly the same numbers when errors are
+independent; positive correlation reduces them). Normal approximation for two
+proportions:
+
+| Error RM | Error L4 | Items per arm |
+|---|---|---|
+| 5% | 20% | 76 |
+| 5% | 15% | 141 |
+| 5% | 10% | 435 |
+| 2% | 5% | 588 |
+
+Equivalence (two one-sided tests, α = 0.05 each, margin 5 points, true
+difference 0): about 206 items per arm if 6% of pairs are discordant, about
+343 if 10% are.
+
+Items per arm, per seed, with `--per-type K`: 18·K typed (6·K per type,
+2·K per type and distractor count) and 4·K controls. `cases.py` finds about
+22 eligible `complement` bases per seed in the default world, so K = 20 per
+seed is the practical maximum; larger samples combine seeds (item ids carry
+the seed, so files concatenate).
+
+Proposal: seeds 0 and 1, K = 20 each: 720 typed items per arm (240 per type,
+80 per type × distractor cell) plus 160 controls. This covers the primary
+contrast for a 5-point difference and the equivalence margin, and a
+5% vs 20% difference per type × distractor cell. It does **not** power small
+effects within cells. Clustering reduces the effective sample (the base
+query count is 2 × 3 × 20 = 120 typed bases); the bootstrap interval will be
+wider than the table suggests. Prior studies found that about 100 tasks is
+too few for effects of a few points and put the requirement at 120–200 tasks
+([external benchmark selection](../../benchmarks/external-benchmark-selection.md)).
+Earlier batches in this project used three runs per arm and tied
+([docs/status.md](../../../docs/status.md)); they cannot inform this
+question.
+
+Model calls at the proposal: (720 + 160) × 4 arms = 3,520, or 2,640 without
+the oracle arm. A pilot of about 40 items (not counted) checks format
+compliance and the prompt before freezing.
+
+## Randomization, blinding and evidence
+
+Reuse the [policy-routing](../policy-routing/README.md) evidence standard:
+
+- **Frozen manifest** before collection: hashes of the cases JSONL,
+  `cases.py`, `ablation.py`, `score.py`, the prompt template and the
+  generator seeds; Git revision and dirty state; Python version; declared
+  model and sampling settings.
+- **Randomized schedule:** all (case, arm) rows shuffled with a fixed seed
+  recorded in the manifest. Each row is one fresh model session with no
+  history.
+- **Capture-time receipts:** per case, the exact request bytes, raw response,
+  timestamps and any provider-reported model/version and usage, hashed when
+  captured and bound to the manifest. A receipt is never written after the
+  fact; a missing receipt is `no-response`.
+- **Assigned denominators:** no re-runs, no replacement of failures, no
+  exclusions after collection.
+- **Mechanical scoring** by `score.py` only.
+
+Blinding limits:
+
+- `case_id` is an opaque hash and the prompt names no arm, but arms are
+  distinguishable by content: L4 rows have more documents. The model cannot
+  be blind to the manipulation, only to its purpose.
+- The operator knows the expected answers. Isolation is procedural, as in
+  earlier batches (see `docs/status.md`, "Isolation limits").
+- Model internals (resolved version, hidden reasoning, sampling) are known
+  only to the extent the provider reports them.
+
+## Threats to validity
+
+- **Synthetic templated text.** One-sentence documents with literal values
+  are much easier to compare than real ADRs. The result bounds the effect for
+  short, explicit documents; real documents with prose, partial restatements
+  and implicit dates may produce more errors. This study cannot show that
+  they do.
+- **Generator conformance with the engine.** The generator uses the
+  relation vocabulary the engine implements, and padded distractors are
+  linked so the engine suppresses them. `RM = oracle` on typed cases is
+  constructed, not discovered. The experiment measures the cost of
+  distractors, not the engine's coverage of real stale documents (the
+  calibration shows real links are often one-sided or missing).
+- **Models may ignore metadata.** In the metadata-only condition the only
+  stale signal is `supersedes`, `overrides` and dates in a JSON block.
+  A model that reads only text fails there for reasons a better rendering
+  could fix. The status-in-text manipulation exists to separate this.
+- **Easy cues.** Exceptions say "is exempt from the … rule" in their own
+  text; stale revisions are always older. Real cases can lack both (for
+  example a rule revised after an exception was granted, which the generator
+  does not model).
+- **Padding is synthetic history.** Distractor counts above the natural one
+  are older unmarked revisions only. Multiple overridden rules or
+  conflicting exceptions are not generated.
+- **Question format.** A direct lookup question is not a coding task. A
+  correct answer here does not show the agent would apply the value in code.
+- **Case frequencies are not real frequencies.** Case types are balanced by
+  design. Population-level error must be reweighted with calibrated rates,
+  and exception and complement rates are still assumptions.
+- **Exact-match strictness.** Format errors count as wrong in every arm
+  equally, but can dilute the contrast. The pilot must show format errors
+  are rare.
+
+## Not decided yet
+
+- **Model(s)** and provider, sampling settings, and whether to test more
+  than one model.
+- **Budget:** total calls and cost ceiling; whether the oracle arm is kept.
+- Final prompt wording and document rendering (numbered list vs JSON).
+- Whether to add off-topic retrieval noise as a later factor.
+- Whether to repeat with calibrated generator rates instead of balanced
+  case types.
