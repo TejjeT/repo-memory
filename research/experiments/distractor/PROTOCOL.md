@@ -1,10 +1,15 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT, not frozen; do not collect.** Written 2026-12-03. No model
-has been called. Numbers below are design targets, not results.
+**Status: DRAFT v0.2 (2026-12-04). Ready to freeze once a model and budget are
+chosen and the pilot gate below passes; do not collect before then.** Written
+2026-12-03; design decisions recorded 2026-12-04 under the maintainer's
+delegation (reversible). No model has been called. Numbers below are design
+targets, not results.
 
 Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
-(mechanical scorer), `tests/test_distractor_cases.py`.
+(mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts;
+no model bundled), `tests/test_distractor_cases.py`,
+`tests/test_distractor_collect.py`.
 
 ## Question
 
@@ -12,7 +17,8 @@ The [delivery ablation](../delivery-ablation/README.md) showed that a filtered
 ordinary index (L4: ACL, status, date and structural-scope filters) always
 delivers the governing assertion, but in about 21% of queries it also delivers
 a stale revision or an overridden rule ("needs-resolution"). The engine
-(`resolve_assertions`) cuts that to 2.8%. With measured revision rates
+(`resolve_assertions`) cuts that to 0.6% (2.8% before the #41 chain rule of
+2026-12-04). With measured revision rates
 ([calibration](../delivery-ablation/calibration/README.md)) supersession
 matters for about 1–4% of queries; most of the remaining gap is exception
 overrides, whose 25% rate is assumed.
@@ -36,7 +42,7 @@ documents differ.
 |---|---|
 | `L4` | Filtered ordinary index: ACL, `status = approved`, effective/expiry dates, scope ancestry and explicit targets |
 | `L5` | L4, then only the newest same-topic assertion ("latest wins" on a curated topic tag) |
-| `RM` | `repo_memory.policy.resolve_assertions` as shipped (supersession and overrides followed) |
+| `RM` | `repo_memory.policy.resolve_assertions` at the frozen revision: supersession (including chains through readable superseded assertions, #41) and explicit overrides |
 | `oracle` | The generator's required set only (governing assertion plus complementary constraints). Optional; drop it first if the budget is short |
 
 Deliveries come from `deliver()` in the ablation module, unchanged. Only
@@ -203,9 +209,55 @@ Model calls at the proposal: (720 + 160) × 4 arms = 3,520, or 2,640 without
 the oracle arm. A pilot of about 40 items (not counted) checks format
 compliance and the prompt before freezing.
 
+## Design decisions (2026-12-04)
+
+Recorded under the maintainer's delegation; each is reversible before freezing.
+
+| # | Question from the draft review | Decision | Reason |
+|---|---|---|---|
+| 1 | Pad distractors with synthetic older revisions? | Yes | The generator yields at most one natural distractor; padding is the only way to vary the count. Listed under threats. |
+| 2 | Exclude the engine's gaps from base queries? | Yes, unchanged | Keeps `RM = oracle` on typed cases, so the contrast isolates distractor cost. After the #41 chain rule, broken chains are resolved for cleared callers anyway and resemble `unmarked-revision`. |
+| 3 | Same-topic documents only? | Yes | Isolates distractor count. Off-topic retrieval noise is a possible later factor, not part of this study. |
+| 4 | Relabelled ids, shuffled order, values not restated by distractors | Accept | Removes rank, id and value-echo cues. |
+| 5 | "Status in text" also carries `Supersedes`/`Overrides` ids | Accept; renamed in reports to "lifecycle in text" | Relations are lifecycle information; the manipulation asks whether prose or metadata carries it. |
+| 6 | Prose around a correct value scores as wrong (`other`) | Accept, with the pilot gate below | Exact match keeps scoring mechanical; the gate makes sure format errors are rare in every arm before collection. |
+| 7 | Combine seeds for size | Yes: seeds 0 and 1, K = 20 | About 22 complement bases exist per seed; K = 20 is the practical maximum. |
+
+**Models.** Run one model the coding agents in question actually use as the
+primary analysis, and one small model as a pre-registered secondary analysis,
+because distractor sensitivity is most likely to show in a weaker model. Each
+model is analysed separately with the same decision rule; no pooling. The
+choice of models is the maintainer's (budget).
+
+**Size of the run, from the generated prompts.** Rendered prompts average
+about 210 input tokens per `RM` or `oracle` call, 185 per `L5` call and 370 per
+`L4` call. The proposal (seeds 0 and 1, all four arms, 3,520 calls) is about
+860,000 input tokens and under 50,000 output tokens per model; without the
+oracle arm, about 680,000 input tokens. The pilot below is under 50,000 input
+tokens.
+
+## Pilot and freeze gate
+
+A pilot of 44 items per arm (`cases.py --seed 9 --per-type 2`: 36 typed items
+and 8 controls per arm, 176 calls), not counted and not reported as a result,
+must show before freezing:
+
+- format compliance: answers with no `vN`/`gN` value at all in at most 5% of
+  rows per arm;
+- no harness failures (missing receipts, worker crashes, timeouts) beyond one
+  row;
+- control items: arm error rates within 5 points of each other (deliveries are
+  identical there).
+
+If the gate fails, revise the prompt or rendering once, re-pilot on a fresh
+seed and record both pilots here. Then freeze: commit this file, record its
+hash and the cases file hashes in the `collect.py` manifest, and change the
+status line to FROZEN.
+
 ## Randomization, blinding and evidence
 
-Reuse the [policy-routing](../policy-routing/README.md) evidence standard:
+Reuse the [policy-routing](../policy-routing/README.md) evidence standard,
+implemented for single-call cases by [`collect.py`](collect.py):
 
 - **Frozen manifest** before collection: hashes of the cases JSONL,
   `cases.py`, `ablation.py`, `score.py`, the prompt template and the
@@ -267,10 +319,11 @@ Blinding limits:
 
 ## Not decided yet
 
-- **Model(s)** and provider, sampling settings, and whether to test more
-  than one model.
-- **Budget:** total calls and cost ceiling; whether the oracle arm is kept.
-- Final prompt wording and document rendering (numbered list vs JSON).
-- Whether to add off-topic retrieval noise as a later factor.
-- Whether to repeat with calibrated generator rates instead of balanced
-  case types.
+- **Model(s)** and provider, sampling settings (recommended: temperature 0 or
+  the provider's deterministic setting, recorded in the manifest).
+- **Budget:** cost ceiling and whether the oracle arm is kept.
+- **Provider adapter:** a small script implementing `collect.py`'s worker
+  contract for the chosen provider; credentials stay in its environment.
+- Final prompt wording and rendering, settled by the pilot gate.
+- Later, separate studies: off-topic retrieval noise; calibrated instead of
+  balanced case frequencies; stale exposure under restriction (#44).
