@@ -15,9 +15,9 @@ restriction rates are still assumed.
 | L4 +scope ancestry/targets | 90.7 (90–92) | 9.3 (8–10) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 97.3 (96–99) | 0.0 (0–0) | 2.7 (1–4) | 0.0 (0–0) |
 | RM without relations | 90.7 (90–92) | 9.3 (8–10) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 91.4 (90–93) | 8.6 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 91.8 (90–93) | 8.2 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 98.7 (97–100) | 1.3 (0–3) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 99.4 (98–100) | 0.6 (0–2) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## measured chains, 89% unmarked (RFC rate)
 
@@ -30,6 +30,6 @@ restriction rates are still assumed.
 | L4 +scope ancestry/targets | 87.8 (85–91) | 12.2 (9–15) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 97.3 (96–99) | 0.0 (0–0) | 2.7 (1–4) | 0.0 (0–0) |
 | RM without relations | 87.8 (85–91) | 12.2 (9–15) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 91.7 (90–93) | 8.3 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 91.8 (90–93) | 8.2 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 95.0 (93–97) | 5.0 (3–7) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 99.7 (99–100) | 0.3 (0–1) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |

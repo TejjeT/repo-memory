@@ -345,7 +345,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 9
@@ -367,8 +367,8 @@
        "clean": 123
       },
       "history-unflipped": {
-       "clean": 33,
-       "needs-resolution": 4
+       "clean": 35,
+       "needs-resolution": 2
       },
       "plain": {
        "clean": 63
@@ -382,8 +382,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 354,
-      "needs-resolution": 4
+      "clean": 356,
+      "needs-resolution": 2
      },
      "queries_with_leak": 0
     },
@@ -438,7 +438,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 8,
@@ -463,8 +463,8 @@
        "needs-resolution": 15
       },
       "history-unflipped": {
-       "clean": 30,
-       "needs-resolution": 7
+       "clean": 32,
+       "needs-resolution": 5
       },
       "plain": {
        "clean": 63
@@ -478,8 +478,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 28
+      "clean": 332,
+      "needs-resolution": 26
      },
      "queries_with_leak": 0
     },
@@ -890,21 +890,20 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 17,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 12
       },
       "exception-active": {
-       "clean": 29,
-       "needs-resolution": 4
+       "clean": 33
       },
       "exception-inactive": {
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -913,8 +912,8 @@
        "clean": 72
       },
       "history-unflipped": {
-       "clean": 23,
-       "needs-resolution": 18
+       "clean": 40,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 54
@@ -928,8 +927,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 369,
-      "needs-resolution": 18
+      "clean": 386,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -984,7 +983,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 13,
+       "needs-resolution": 5
       },
       "complement": {
        "clean": 10,
@@ -998,8 +998,7 @@
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -1009,8 +1008,8 @@
        "needs-resolution": 12
       },
       "history-unflipped": {
-       "clean": 22,
-       "needs-resolution": 19
+       "clean": 35,
+       "needs-resolution": 6
       },
       "plain": {
        "clean": 54
@@ -1024,8 +1023,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 341,
-      "needs-resolution": 46
+      "clean": 354,
+      "needs-resolution": 33
      },
      "queries_with_leak": 0
     },
@@ -1432,18 +1431,17 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 11,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 7
       },
       "exception-active": {
-       "clean": 36,
-       "needs-resolution": 1
+       "clean": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -1455,8 +1453,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 37,
-       "needs-resolution": 12
+       "clean": 48,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 81
@@ -1470,8 +1468,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 367,
-      "needs-resolution": 12
+      "clean": 378,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -1525,7 +1523,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 10,
+       "needs-resolution": 2
       },
       "complement": {
        "clean": 4,
@@ -1535,8 +1534,7 @@
        "needs-resolution": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -1549,8 +1547,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 31,
-       "needs-resolution": 18
+       "clean": 41,
+       "needs-resolution": 8
       },
       "plain": {
        "clean": 81
@@ -1564,8 +1562,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 331,
-      "needs-resolution": 48
+      "clean": 341,
+      "needs-resolution": 38
      },
      "queries_with_leak": 0
     },
@@ -1984,16 +1982,15 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 8,
+       "needs-resolution": 1
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
-       "clean": 28,
-       "needs-resolution": 3
+       "clean": 30,
+       "needs-resolution": 1
       },
       "exception-inactive": {
        "clean": 29
@@ -2008,8 +2005,8 @@
        "clean": 61
       },
       "history-unflipped": {
-       "clean": 63,
-       "needs-resolution": 14
+       "clean": 70,
+       "needs-resolution": 7
       },
       "plain": {
        "clean": 73
@@ -2019,12 +2016,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 357,
-      "needs-resolution": 14
+      "clean": 364,
+      "needs-resolution": 7
      },
      "queries_with_leak": 0
     },
@@ -2080,12 +2077,11 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 6,
+       "needs-resolution": 3
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
        "clean": 1,
@@ -2105,8 +2101,8 @@
        "needs-resolution": 10
       },
       "history-unflipped": {
-       "clean": 56,
-       "needs-resolution": 21
+       "clean": 61,
+       "needs-resolution": 16
       },
       "plain": {
        "clean": 73
@@ -2116,12 +2112,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 41
+      "clean": 335,
+      "needs-resolution": 36
      },
      "queries_with_leak": 0
     },
@@ -2528,8 +2524,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 19
@@ -2551,8 +2546,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 76,
-       "needs-resolution": 4
+       "clean": 79,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 44
@@ -2566,8 +2561,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 376,
-      "needs-resolution": 4
+      "clean": 379,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -2623,8 +2618,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 15,
@@ -2647,8 +2641,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 65,
-       "needs-resolution": 15
+       "clean": 68,
+       "needs-resolution": 12
       },
       "plain": {
        "clean": 44
@@ -2662,8 +2656,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 338,
-      "needs-resolution": 42
+      "clean": 341,
+      "needs-resolution": 39
      },
      "queries_with_leak": 0
     },
@@ -3069,7 +3063,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 9
@@ -3091,8 +3085,8 @@
        "clean": 123
       },
       "history-unflipped": {
-       "clean": 33,
-       "needs-resolution": 4
+       "clean": 35,
+       "needs-resolution": 2
       },
       "plain": {
        "clean": 63
@@ -3106,8 +3100,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 354,
-      "needs-resolution": 4
+      "clean": 356,
+      "needs-resolution": 2
      },
      "queries_with_leak": 0
     },
@@ -3162,7 +3156,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 8,
@@ -3187,8 +3181,8 @@
        "needs-resolution": 15
       },
       "history-unflipped": {
-       "clean": 30,
-       "needs-resolution": 7
+       "clean": 32,
+       "needs-resolution": 5
       },
       "plain": {
        "clean": 63
@@ -3202,8 +3196,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 28
+      "clean": 332,
+      "needs-resolution": 26
      },
      "queries_with_leak": 0
     },
@@ -3610,21 +3604,20 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 17,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 12
       },
       "exception-active": {
-       "clean": 29,
-       "needs-resolution": 4
+       "clean": 33
       },
       "exception-inactive": {
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -3633,8 +3626,8 @@
        "clean": 72
       },
       "history-unflipped": {
-       "clean": 23,
-       "needs-resolution": 18
+       "clean": 40,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 54
@@ -3648,8 +3641,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 369,
-      "needs-resolution": 18
+      "clean": 386,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -3704,7 +3697,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 13,
+       "needs-resolution": 5
       },
       "complement": {
        "clean": 10,
@@ -3718,8 +3712,7 @@
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -3729,8 +3722,8 @@
        "needs-resolution": 12
       },
       "history-unflipped": {
-       "clean": 22,
-       "needs-resolution": 19
+       "clean": 35,
+       "needs-resolution": 6
       },
       "plain": {
        "clean": 54
@@ -3744,8 +3737,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 341,
-      "needs-resolution": 46
+      "clean": 354,
+      "needs-resolution": 33
      },
      "queries_with_leak": 0
     },
@@ -4157,18 +4150,17 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 11,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 7
       },
       "exception-active": {
-       "clean": 36,
-       "needs-resolution": 1
+       "clean": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -4180,8 +4172,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 37,
-       "needs-resolution": 12
+       "clean": 48,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 81
@@ -4195,8 +4187,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 367,
-      "needs-resolution": 12
+      "clean": 378,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -4250,7 +4242,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 10,
+       "needs-resolution": 2
       },
       "complement": {
        "clean": 4,
@@ -4260,8 +4253,7 @@
        "needs-resolution": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -4274,8 +4266,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 31,
-       "needs-resolution": 18
+       "clean": 41,
+       "needs-resolution": 8
       },
       "plain": {
        "clean": 81
@@ -4289,8 +4281,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 331,
-      "needs-resolution": 48
+      "clean": 341,
+      "needs-resolution": 38
      },
      "queries_with_leak": 0
     },
@@ -4706,16 +4698,15 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 8,
+       "needs-resolution": 1
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
-       "clean": 28,
-       "needs-resolution": 3
+       "clean": 30,
+       "needs-resolution": 1
       },
       "exception-inactive": {
        "clean": 29
@@ -4730,8 +4721,8 @@
        "clean": 61
       },
       "history-unflipped": {
-       "clean": 63,
-       "needs-resolution": 14
+       "clean": 70,
+       "needs-resolution": 7
       },
       "plain": {
        "clean": 73
@@ -4741,12 +4732,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 357,
-      "needs-resolution": 14
+      "clean": 364,
+      "needs-resolution": 7
      },
      "queries_with_leak": 0
     },
@@ -4802,12 +4793,11 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 6,
+       "needs-resolution": 3
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
        "clean": 1,
@@ -4827,8 +4817,8 @@
        "needs-resolution": 10
       },
       "history-unflipped": {
-       "clean": 56,
-       "needs-resolution": 21
+       "clean": 61,
+       "needs-resolution": 16
       },
       "plain": {
        "clean": 73
@@ -4838,12 +4828,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 41
+      "clean": 335,
+      "needs-resolution": 36
      },
      "queries_with_leak": 0
     },
@@ -5248,8 +5238,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 19
@@ -5271,8 +5260,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 76,
-       "needs-resolution": 4
+       "clean": 79,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 44
@@ -5286,8 +5275,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 376,
-      "needs-resolution": 4
+      "clean": 379,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -5347,8 +5336,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 15,
@@ -5371,8 +5359,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 65,
-       "needs-resolution": 15
+       "clean": 68,
+       "needs-resolution": 12
       },
       "plain": {
        "clean": 44
@@ -5386,8 +5374,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 338,
-      "needs-resolution": 42
+      "clean": 341,
+      "needs-resolution": 39
      },
      "queries_with_leak": 0
     },
@@ -5795,7 +5783,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 9
@@ -5817,8 +5805,8 @@
        "clean": 123
       },
       "history-unflipped": {
-       "clean": 33,
-       "needs-resolution": 4
+       "clean": 35,
+       "needs-resolution": 2
       },
       "plain": {
        "clean": 63
@@ -5832,8 +5820,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 354,
-      "needs-resolution": 4
+      "clean": 356,
+      "needs-resolution": 2
      },
      "queries_with_leak": 0
     },
@@ -5888,7 +5876,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 8,
@@ -5913,8 +5901,8 @@
        "needs-resolution": 15
       },
       "history-unflipped": {
-       "clean": 30,
-       "needs-resolution": 7
+       "clean": 32,
+       "needs-resolution": 5
       },
       "plain": {
        "clean": 63
@@ -5928,8 +5916,8 @@
       "missed": 32
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 28
+      "clean": 332,
+      "needs-resolution": 26
      },
      "queries_with_leak": 0
     },
@@ -6337,21 +6325,20 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 17,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 12
       },
       "exception-active": {
-       "clean": 29,
-       "needs-resolution": 4
+       "clean": 33
       },
       "exception-inactive": {
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -6360,8 +6347,8 @@
        "clean": 72
       },
       "history-unflipped": {
-       "clean": 23,
-       "needs-resolution": 18
+       "clean": 40,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 54
@@ -6375,8 +6362,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 369,
-      "needs-resolution": 18
+      "clean": 386,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -6431,7 +6418,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 18
+       "clean": 13,
+       "needs-resolution": 5
       },
       "complement": {
        "clean": 10,
@@ -6445,8 +6433,7 @@
        "clean": 21
       },
       "explicit-target": {
-       "clean": 10,
-       "needs-resolution": 1
+       "clean": 11
       },
       "hidden-successor": {
        "needs-resolution": 1
@@ -6456,8 +6443,8 @@
        "needs-resolution": 12
       },
       "history-unflipped": {
-       "clean": 22,
-       "needs-resolution": 19
+       "clean": 35,
+       "needs-resolution": 6
       },
       "plain": {
        "clean": 54
@@ -6471,8 +6458,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 341,
-      "needs-resolution": 46
+      "clean": 354,
+      "needs-resolution": 33
      },
      "queries_with_leak": 0
     },
@@ -6877,18 +6864,17 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 11,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 7
       },
       "exception-active": {
-       "clean": 36,
-       "needs-resolution": 1
+       "clean": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -6900,8 +6886,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 37,
-       "needs-resolution": 12
+       "clean": 48,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 81
@@ -6915,8 +6901,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 367,
-      "needs-resolution": 12
+      "clean": 378,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -6970,7 +6956,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 10,
+       "needs-resolution": 2
       },
       "complement": {
        "clean": 4,
@@ -6980,8 +6967,7 @@
        "needs-resolution": 37
       },
       "exception-inactive": {
-       "clean": 22,
-       "needs-resolution": 1
+       "clean": 23
       },
       "explicit-target": {
        "clean": 8
@@ -6994,8 +6980,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 31,
-       "needs-resolution": 18
+       "clean": 41,
+       "needs-resolution": 8
       },
       "plain": {
        "clean": 81
@@ -7009,8 +6995,8 @@
       "missed": 13
      },
      "headline": {
-      "clean": 331,
-      "needs-resolution": 48
+      "clean": 341,
+      "needs-resolution": 38
      },
      "queries_with_leak": 0
     },
@@ -7425,16 +7411,15 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 8,
+       "needs-resolution": 1
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
-       "clean": 28,
-       "needs-resolution": 3
+       "clean": 30,
+       "needs-resolution": 1
       },
       "exception-inactive": {
        "clean": 29
@@ -7449,8 +7434,8 @@
        "clean": 61
       },
       "history-unflipped": {
-       "clean": 63,
-       "needs-resolution": 14
+       "clean": 70,
+       "needs-resolution": 7
       },
       "plain": {
        "clean": 73
@@ -7460,12 +7445,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 357,
-      "needs-resolution": 14
+      "clean": 364,
+      "needs-resolution": 7
      },
      "queries_with_leak": 0
     },
@@ -7521,12 +7506,11 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 8
+       "clean": 6,
+       "needs-resolution": 3
       },
       "complement": {
-       "clean": 11,
-       "needs-resolution": 2
+       "clean": 13
       },
       "exception-active": {
        "clean": 1,
@@ -7546,8 +7530,8 @@
        "needs-resolution": 10
       },
       "history-unflipped": {
-       "clean": 56,
-       "needs-resolution": 21
+       "clean": 61,
+       "needs-resolution": 16
       },
       "plain": {
        "clean": 73
@@ -7557,12 +7541,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 18,
-      "missed": 11
+      "misleading": 17,
+      "missed": 12
      },
      "headline": {
-      "clean": 330,
-      "needs-resolution": 41
+      "clean": 335,
+      "needs-resolution": 36
      },
      "queries_with_leak": 0
     },
@@ -7968,8 +7952,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 19
@@ -7991,8 +7974,8 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 76,
-       "needs-resolution": 4
+       "clean": 79,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 44
@@ -8006,8 +7989,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 376,
-      "needs-resolution": 4
+      "clean": 379,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -8063,8 +8046,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 1,
-       "needs-resolution": 3
+       "clean": 4
       },
       "complement": {
        "clean": 15,
@@ -8087,8 +8069,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 65,
-       "needs-resolution": 15
+       "clean": 68,
+       "needs-resolution": 12
       },
       "plain": {
        "clean": 44
@@ -8102,8 +8084,8 @@
       "missed": 11
      },
      "headline": {
-      "clean": 338,
-      "needs-resolution": 42
+      "clean": 341,
+      "needs-resolution": 39
      },
      "queries_with_leak": 0
     },
@@ -8969,18 +8951,16 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 8
+       "clean": 8
       },
       "complement": {
        "clean": 16
       },
       "exception-active": {
-       "clean": 30,
-       "needs-resolution": 2
+       "clean": 32
       },
       "exception-inactive": {
-       "clean": 17,
-       "needs-resolution": 1
+       "clean": 18
       },
       "explicit-target": {
        "clean": 2
@@ -8989,8 +8969,7 @@
        "clean": 82
       },
       "history-unflipped": {
-       "clean": 16,
-       "needs-resolution": 8
+       "clean": 24
       },
       "plain": {
        "clean": 57
@@ -9004,8 +8983,7 @@
       "missed": 25
      },
      "headline": {
-      "clean": 362,
-      "needs-resolution": 8
+      "clean": 370
      },
      "queries_with_leak": 0
     },
@@ -9056,7 +9034,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 8
+       "clean": 6,
+       "needs-resolution": 2
       },
       "complement": {
        "clean": 15,
@@ -9067,8 +9046,7 @@
        "needs-resolution": 29
       },
       "exception-inactive": {
-       "clean": 17,
-       "needs-resolution": 1
+       "clean": 18
       },
       "explicit-target": {
        "clean": 2
@@ -9078,8 +9056,8 @@
        "needs-resolution": 11
       },
       "history-unflipped": {
-       "clean": 15,
-       "needs-resolution": 9
+       "clean": 21,
+       "needs-resolution": 3
       },
       "plain": {
        "clean": 57
@@ -9093,8 +9071,8 @@
       "missed": 25
      },
      "headline": {
-      "clean": 335,
-      "needs-resolution": 35
+      "clean": 341,
+      "needs-resolution": 29
      },
      "queries_with_leak": 0
     },
@@ -9484,19 +9462,18 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 10
+       "clean": 9,
+       "needs-resolution": 1
       },
       "complement": {
-       "clean": 25,
-       "needs-resolution": 2
+       "clean": 27
       },
       "exception-active": {
-       "clean": 48,
-       "needs-resolution": 5
+       "clean": 52,
+       "needs-resolution": 1
       },
       "exception-inactive": {
-       "clean": 15,
-       "needs-resolution": 2
+       "clean": 17
       },
       "explicit-target": {
        "clean": 14
@@ -9505,8 +9482,8 @@
        "clean": 90
       },
       "history-unflipped": {
-       "clean": 29,
-       "needs-resolution": 10
+       "clean": 38,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 75
@@ -9520,8 +9497,8 @@
       "missed": 9
      },
      "headline": {
-      "clean": 373,
-      "needs-resolution": 10
+      "clean": 382,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -9573,7 +9550,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 10
+       "clean": 5,
+       "needs-resolution": 5
       },
       "complement": {
        "clean": 18,
@@ -9584,8 +9562,7 @@
        "needs-resolution": 50
       },
       "exception-inactive": {
-       "clean": 15,
-       "needs-resolution": 2
+       "clean": 17
       },
       "explicit-target": {
        "clean": 14
@@ -9595,8 +9572,8 @@
        "needs-resolution": 21
       },
       "history-unflipped": {
-       "clean": 21,
-       "needs-resolution": 18
+       "clean": 26,
+       "needs-resolution": 13
       },
       "plain": {
        "clean": 75
@@ -9610,8 +9587,8 @@
       "missed": 8
      },
      "headline": {
-      "clean": 328,
-      "needs-resolution": 55
+      "clean": 333,
+      "needs-resolution": 50
      },
      "queries_with_leak": 0
     },
@@ -10020,20 +9997,17 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "clean": 2,
-       "needs-resolution": 20
+       "clean": 19,
+       "needs-resolution": 3
       },
       "complement": {
-       "clean": 15,
-       "needs-resolution": 2
+       "clean": 17
       },
       "exception-active": {
-       "clean": 43,
-       "needs-resolution": 5
+       "clean": 48
       },
       "exception-inactive": {
-       "clean": 23,
-       "needs-resolution": 2
+       "clean": 25
       },
       "explicit-target": {
        "clean": 3
@@ -10045,8 +10019,8 @@
        "clean": 97
       },
       "history-unflipped": {
-       "clean": 55,
-       "needs-resolution": 20
+       "clean": 72,
+       "needs-resolution": 3
       },
       "plain": {
        "clean": 51
@@ -10060,8 +10034,8 @@
       "missed": 16
      },
      "headline": {
-      "clean": 352,
-      "needs-resolution": 20
+      "clean": 369,
+      "needs-resolution": 3
      },
      "queries_with_leak": 0
     },
@@ -10117,8 +10091,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "clean": 2,
-       "needs-resolution": 20
+       "clean": 14,
+       "needs-resolution": 8
       },
       "complement": {
        "clean": 13,
@@ -10129,8 +10103,7 @@
        "needs-resolution": 45
       },
       "exception-inactive": {
-       "clean": 23,
-       "needs-resolution": 2
+       "clean": 25
       },
       "explicit-target": {
        "clean": 3
@@ -10143,8 +10116,8 @@
        "needs-resolution": 18
       },
       "history-unflipped": {
-       "clean": 45,
-       "needs-resolution": 30
+       "clean": 57,
+       "needs-resolution": 18
       },
       "plain": {
        "clean": 51
@@ -10158,8 +10131,8 @@
       "missed": 16
      },
      "headline": {
-      "clean": 312,
-      "needs-resolution": 60
+      "clean": 324,
+      "needs-resolution": 48
      },
      "queries_with_leak": 0
     },
@@ -11032,14 +11005,13 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 12
       },
       "complement": {
        "clean": 12
       },
       "exception-active": {
-       "clean": 27,
-       "needs-resolution": 3
+       "clean": 30
       },
       "exception-inactive": {
        "clean": 16
@@ -11051,8 +11023,7 @@
        "clean": 85
       },
       "history-unflipped": {
-       "clean": 34,
-       "needs-resolution": 12
+       "clean": 46
       },
       "plain": {
        "clean": 63
@@ -11066,8 +11037,7 @@
       "missed": 14
      },
      "headline": {
-      "clean": 369,
-      "needs-resolution": 12
+      "clean": 381
      },
      "queries_with_leak": 0
     },
@@ -11119,7 +11089,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 12
+       "clean": 9,
+       "needs-resolution": 3
       },
       "complement": {
        "clean": 10,
@@ -11140,8 +11111,8 @@
        "needs-resolution": 9
       },
       "history-unflipped": {
-       "clean": 28,
-       "needs-resolution": 18
+       "clean": 37,
+       "needs-resolution": 9
       },
       "plain": {
        "clean": 63
@@ -11155,8 +11126,8 @@
       "missed": 14
      },
      "headline": {
-      "clean": 346,
-      "needs-resolution": 35
+      "clean": 355,
+      "needs-resolution": 26
      },
      "queries_with_leak": 0
     },
@@ -11559,7 +11530,8 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 7
+       "clean": 6,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 7,
@@ -11569,8 +11541,7 @@
        "clean": 28
       },
       "exception-inactive": {
-       "clean": 20,
-       "needs-resolution": 1
+       "clean": 21
       },
       "explicit-target": {
        "clean": 6
@@ -11582,8 +11553,8 @@
        "clean": 86
       },
       "history-unflipped": {
-       "clean": 42,
-       "needs-resolution": 7
+       "clean": 48,
+       "needs-resolution": 1
       },
       "plain": {
        "clean": 64
@@ -11597,8 +11568,8 @@
       "missed": 17
      },
      "headline": {
-      "clean": 368,
-      "needs-resolution": 7
+      "clean": 374,
+      "needs-resolution": 1
      },
      "queries_with_leak": 0
     },
@@ -11653,7 +11624,8 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 7
+       "clean": 6,
+       "needs-resolution": 1
       },
       "complement": {
        "clean": 6,
@@ -11663,8 +11635,7 @@
        "needs-resolution": 28
       },
       "exception-inactive": {
-       "clean": 20,
-       "needs-resolution": 1
+       "clean": 21
       },
       "explicit-target": {
        "clean": 6
@@ -11677,8 +11648,8 @@
        "needs-resolution": 10
       },
       "history-unflipped": {
-       "clean": 39,
-       "needs-resolution": 10
+       "clean": 45,
+       "needs-resolution": 4
       },
       "plain": {
        "clean": 64
@@ -11692,8 +11663,8 @@
       "missed": 17
      },
      "headline": {
-      "clean": 340,
-      "needs-resolution": 35
+      "clean": 346,
+      "needs-resolution": 29
      },
      "queries_with_leak": 0
     },
@@ -12069,19 +12040,16 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 14
+       "clean": 14
       },
       "complement": {
-       "clean": 4,
-       "needs-resolution": 1
+       "clean": 5
       },
       "exception-active": {
-       "clean": 42,
-       "needs-resolution": 2
+       "clean": 44
       },
       "exception-inactive": {
-       "clean": 17,
-       "needs-resolution": 2
+       "clean": 19
       },
       "explicit-target": {
        "clean": 5
@@ -12090,8 +12058,7 @@
        "clean": 118
       },
       "history-unflipped": {
-       "clean": 43,
-       "needs-resolution": 14
+       "clean": 57
       },
       "plain": {
        "clean": 64
@@ -12101,12 +12068,11 @@
       }
      },
      "governing_hidden": {
-      "misleading": 6,
-      "missed": 7
+      "misleading": 5,
+      "missed": 8
      },
      "headline": {
-      "clean": 373,
-      "needs-resolution": 14
+      "clean": 387
      },
      "queries_with_leak": 0
     },
@@ -12158,19 +12124,18 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 14
+       "clean": 12,
+       "needs-resolution": 2
       },
       "complement": {
-       "clean": 4,
-       "needs-resolution": 1
+       "clean": 5
       },
       "exception-active": {
        "clean": 1,
        "needs-resolution": 43
       },
       "exception-inactive": {
-       "clean": 17,
-       "needs-resolution": 2
+       "clean": 19
       },
       "explicit-target": {
        "clean": 5
@@ -12180,8 +12145,8 @@
        "needs-resolution": 17
       },
       "history-unflipped": {
-       "clean": 38,
-       "needs-resolution": 19
+       "clean": 50,
+       "needs-resolution": 7
       },
       "plain": {
        "clean": 64
@@ -12191,12 +12156,12 @@
       }
      },
      "governing_hidden": {
-      "misleading": 6,
-      "missed": 7
+      "misleading": 5,
+      "missed": 8
      },
      "headline": {
-      "clean": 332,
-      "needs-resolution": 55
+      "clean": 344,
+      "needs-resolution": 43
      },
      "queries_with_leak": 0
     },
@@ -12573,7 +12538,7 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 6
+       "clean": 6
       },
       "complement": {
        "clean": 8
@@ -12582,19 +12547,16 @@
        "clean": 39
       },
       "exception-inactive": {
-       "clean": 24,
-       "needs-resolution": 3
+       "clean": 27
       },
       "explicit-target": {
-       "clean": 14,
-       "needs-resolution": 1
+       "clean": 15
       },
       "history-flipped": {
        "clean": 95
       },
       "history-unflipped": {
-       "clean": 43,
-       "needs-resolution": 6
+       "clean": 49
       },
       "plain": {
        "clean": 77
@@ -12608,8 +12570,7 @@
       "missed": 10
      },
      "headline": {
-      "clean": 380,
-      "needs-resolution": 6
+      "clean": 386
      },
      "queries_with_leak": 0
     },
@@ -12661,7 +12622,7 @@
     "RM supersession only": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 6
+       "clean": 6
       },
       "complement": {
        "clean": 5,
@@ -12672,20 +12633,18 @@
        "needs-resolution": 37
       },
       "exception-inactive": {
-       "clean": 24,
-       "needs-resolution": 3
+       "clean": 27
       },
       "explicit-target": {
-       "clean": 14,
-       "needs-resolution": 1
+       "clean": 15
       },
       "history-flipped": {
        "clean": 81,
        "needs-resolution": 14
       },
       "history-unflipped": {
-       "clean": 37,
-       "needs-resolution": 12
+       "clean": 43,
+       "needs-resolution": 6
       },
       "plain": {
        "clean": 77
@@ -12699,8 +12658,8 @@
       "missed": 10
      },
      "headline": {
-      "clean": 343,
-      "needs-resolution": 43
+      "clean": 349,
+      "needs-resolution": 37
      },
      "queries_with_leak": 0
     },
@@ -13090,14 +13049,14 @@
     "RM full (policy.py)": {
      "by_tag": {
       "broken-chain": {
-       "needs-resolution": 2
+       "clean": 2
       },
       "complement": {
        "clean": 2
       },
       "exception-active": {
-       "clean": 33,
-       "needs-resolution": 3
+       "clean": 35,
+       "needs-resolution": 1
       },
       "exception-inactive": {
        "clean": 22,
@@ -13113,8 +13072,8 @@
        "clean": 103
       },
       "history-unflipped": {
-       "clean": 61,
-       "needs-resolution": 4
+       "clean": 63,
+       "needs-resolution": 2
       },
       "plain": {
        "clean": 68
@@ -13128,8 +13087,8 @@
       "missed": 6
      },
      "headline": {
-      "clean": 384,
-      "needs-resolution": 4
+      "clean": 386,
+      "needs-resolution": 2
      },
      "queries_with_leak": 0
     },

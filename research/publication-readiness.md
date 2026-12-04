@@ -22,8 +22,8 @@ attorney and a proper search are required before any filing decision.
 | repo-memory beats complete ordinary documents on correctness | #5/#32: 3/3 vs 3/3; #27: memory 2/3 assigned | **Not supported** (ties, one incomplete memory run) |
 | Structural scope and authorization-first filtering prevent wrong-scope and unauthorized delivery | [Delivery ablation](experiments/delivery-ablation/README.md): misleading 12.6–33.3% without a scope filter, 0% with | Supported, synthetic, model-free |
 | That filtering needs repo-memory | Same ablation: an independent flat filter stack (L4) equals the engine without relations | **Refuted** for delivery |
-| Explicit supersession/override links add value beyond filters | Same ablation: 79.0% → 97.2% clean; the difference is distractors removed, never guidance recovered | Supported for delivery only; agent impact unmeasured |
-| Explicit links beat "topic tag + latest wins" | 97.2% vs 96.8% clean; different failure modes | **Tie overall** |
+| Explicit supersession/override links add value beyond filters | Same ablation: 79.0% → 99.4% clean (97.2% before the #41 chain rule); the difference is distractors removed, never guidance recovered | Supported for delivery only; agent impact unmeasured (#43) |
+| Explicit links beat "topic tag + latest wins" | 99.4% vs 96.8% clean after the #41 chain rule (97.2% vs 96.8% before); newest-wins' deficit is silently dropped complementary constraints | **Small, synthetic, partly by construction**: the chain rule was designed after seeing this generator's failures |
 | Memory reduces time to correct context, or amortizes across reuse | #33 protocol drafted (PR #36), nothing collected | Untested |
 | A memory-worthiness model exists | #8 first pass (PR #35), no human labels | Untested |
 

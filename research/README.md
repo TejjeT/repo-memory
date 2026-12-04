@@ -72,8 +72,11 @@ delivery protocols and the next-work order: [docs/status.md](../docs/status.md).
 [Delivery ablation](experiments/delivery-ablation/README.md) (2026-11-10,
 synthetic, no model) compares a ladder of ordinary metadata filters with the
 policy engine. A flat filter stack with structural scope equals the engine
-without relations; supersession/override links remove distractors (79.0% →
-97.2% clean delivery) but never recover missing guidance; "topic tag + latest
-wins" ties overall. It also found two engine gaps (broken supersession chain,
-hidden successor). [publication-readiness.md](publication-readiness.md)
+without relations; supersession/override links remove distractors but never
+recover missing guidance. It found two engine gaps (broken supersession chain,
+hidden successor), decided in #41 on 2026-12-04: chains are now followed
+(clean delivery 79.0% at L4 → 99.4% for the engine, up from 97.2%, a gain
+expected by construction), and hidden successors stay unsuppressed by design.
+"Topic tag + latest wins" comes close (96.8%) but silently drops
+complementary constraints. [publication-readiness.md](publication-readiness.md)
 assesses what this and the earlier ties mean for papers and patents.

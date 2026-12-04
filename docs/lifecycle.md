@@ -105,12 +105,17 @@ has been tested against the in-repo fake client only, not a live server.
 
 - **Hidden successor.** A caller who can read a superseded assertion but not
   its successor sees `status: superseded` with the successor ID withheld. They
-  learn that a replacement exists but not what it says. The read-side form of
-  this trade-off is tracked in #41 and #44.
-- **Read-time gap closed for governed writes only.** Supersession through this
-  service always updates both records, so the "left approved" predecessor seen
-  in the delivery ablation cannot be created here. Assertions written directly
-  to storage are not checked.
+  learn that a replacement exists but not what it says. This is the intended
+  position: approval is the authorized release of that one fact. The read path
+  does not infer supersession from successors the caller cannot read; see
+  "Hidden successors and restricted guidance" in
+  [applicability-and-precedence.md](applicability-and-precedence.md).
+- **Left-approved predecessors.** Supersession through this service always
+  updates both records, so the "left approved" predecessor seen in the
+  delivery ablation cannot be created here. For assertions written directly to
+  storage, read-time resolution follows supersession chains through readable
+  superseded assertions (#41); writes made outside this service are still not
+  validated.
 - **Roles are minimal.** Two roles, scope ancestry, no delegation, no quorum,
   no approval expiry.
 - **No transport.** Nothing here is exposed over MCP. The MCP server stays

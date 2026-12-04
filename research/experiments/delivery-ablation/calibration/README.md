@@ -72,7 +72,8 @@ those with a single prior revision) and bracket the unmarked rate at 22% and
 | L5 L4 + latest wins | 97.3 | 97.3 | 96.8 |
 | Engine, supersession links only | 91.4 | 91.7 | 89.1 |
 | Engine, override links only | 98.7 | 95.0 | 85.6 |
-| Engine as shipped | 99.4 | 99.7 | 97.2 |
+| Engine as shipped on 2026-11-11 | 99.4 | 99.7 | 97.2 |
+| Engine after the 2026-12-04 chain rule (#41) | 100.0 | 100.0 | 99.4 |
 
 With measured history rates, supersession links change the outcome for about
 1–4% of queries (L4 → supersession only), down from about 10% under the

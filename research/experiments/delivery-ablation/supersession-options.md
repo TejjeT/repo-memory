@@ -3,9 +3,17 @@
 Run 2026-12-03 with [`supersession_options.py`](supersession_options.py); raw
 output in [`results/supersession-options.txt`](results/supersession-options.txt).
 Synthetic and model-free, on the same generator as the
-[delivery ablation](README.md). **The engine was not changed.** Each option is
-a post-filter on the shipped resolver, so these numbers show what each choice
-would do, not code ready to merge.
+[delivery ablation](README.md). **The engine was not changed by this
+measurement.** Each option is a post-filter on the resolver as it stood on
+2026-12-03, so these numbers show what each choice would do, not code ready to
+merge.
+
+**Outcome (2026-12-04):** option A was adopted in the engine, with one
+refinement (only readable, applicable links that were themselves superseded
+carry a chain); the hidden-successor position (no read-time suppression) was
+kept and documented. Because the engine now includes the rule, rerunning this
+script today shows "shipped" equal to A. The recorded output was produced at
+commit `d0e7189`.
 
 ## Options measured
 

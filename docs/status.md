@@ -133,14 +133,19 @@ well-configured ordinary retrieval path rather than a weakened one.
   structural scope filters delivers exactly what the engine delivers without
   its supersession and override links. The links remove distractors; they
   never recover guidance that would otherwise be missing. A "topic tag, newest
-  wins" heuristic ties the engine overall and fails differently.
+  wins" heuristic comes close (96.8% clean against the engine's 99.4%) and
+  fails silently by dropping complementary constraints.
 - **[Calibration](../research/experiments/delivery-ablation/calibration/README.md)**
   against Python PEPs, the IETF RFC index and a public ADR dataset. About 10%
   of current documents have a prior revision, not the 60% first assumed, so
   supersession links change the outcome for about 1–4% of queries. Exception,
   complement and restriction rates could not be measured and remain assumed.
-- **Two engine gaps** found by the ablation are open decisions in #41: a
-  broken supersession chain, and a successor hidden by authorization.
+- **Two engine gaps** found by the ablation were decided in #41 on 2026-12-04
+  under the maintainer's delegation: supersession now follows chains through
+  readable superseded assertions, and a successor hidden by authorization still
+  suppresses nothing, by design (governed approval marks the predecessor
+  superseded instead). See
+  [applicability-and-precedence.md](applicability-and-precedence.md).
 - **Prior work.** [Mneme HQ](../research/open-source/mneme.md) ships
   deterministic decision resolution and enforcement for coding agents within a
   single repository and plans a cross-repository hierarchy. Related published

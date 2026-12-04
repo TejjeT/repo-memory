@@ -84,9 +84,13 @@ here and reported below.
 | L4 +scope ancestry/targets | 79.0 | 21.0 | 0.0 | 0.0 |
 | L5 L4 +latest-wins per topic tag | 96.8 | 0.0 | 3.2 | 0.0 |
 | RM without relations | 79.0 | 21.0 | 0.0 | 0.0 |
-| RM supersession only | 89.1 | 10.9 | 0.0 | 0.0 |
+| RM supersession only | 90.8 | 9.2 | 0.0 | 0.0 |
 | RM overrides only | 85.6 | 14.4 | 0.0 | 0.0 |
-| RM full (policy.py) | 97.2 | 2.8 | 0.0 | 0.0 |
+| RM full (policy.py) | 99.4 | 0.6 | 0.0 | 0.0 |
+
+Rows for the engine reflect the supersession-chain rule adopted on 2026-12-04
+(see "Engine change after this ablation" below). As first published on
+2026-11-10 they read: supersession only 89.1 / 10.9, full engine 97.2 / 2.8.
 
 L4 and above are flat across 4, 16 and 64 systems (196–3397 assertions) and
 across k = 3, 5, 10. L0–L3 do not recover at any scale or budget: misleading
@@ -109,36 +113,44 @@ system delivered none.
 3. **Relation-following is the only increment, and its effect is to remove
    distractors, not to recover lost guidance.** At L4 the governing assertion
    is always present; 21% of queries also carry a stale revision or an
-   overridden rule. Supersession and override links cut that to 2.8%. In
-   #32, agents given the complete documents resolved exactly this kind of
-   precedence 3/3. Whether the remaining distractors cause agent errors at
-   scale is **not** measured here.
-4. **"Topic tag + latest wins" ties the full engine overall, with a different
-   failure.** L5 is 96.8% clean against 97.2%. It fails silently: it drops
-   every complementary constraint (100% missed in that case), because the
-   newest assertion is not the only one that applies. The engine fails
-   visibly instead (extra assertions delivered). L5 also benefits from a
-   generator property: exceptions are always newer than the rule they
-   override.
-5. **Two gaps in the shipped engine semantics** (decisions for the
-   maintainer; nothing was changed):
+   overridden rule. Supersession and override links cut that to 0.6% (2.8%
+   before the 2026-12-04 engine change). In #32, agents given the complete
+   documents resolved exactly this kind of precedence 3/3. Whether the
+   remaining distractors cause agent errors at scale is **not** measured here;
+   that is #43.
+4. **"Topic tag + latest wins" comes close, and its whole deficit is a silent
+   failure.** L5 is 96.8% clean against the engine's 99.4%. Every missed
+   delivery is a complementary constraint (100% missed in that case), because
+   the newest assertion is not the only one that applies. As first published
+   (engine 97.2%) this read as a tie; it was two different failure modes
+   cancelling out. The engine's improvement came from a change made in
+   response to this ablation (below), so it is expected on this generator and
+   is not independent evidence. L5 also benefits from a generator property:
+   exceptions are always newer than the rule they override.
+5. **Two gaps in the engine semantics as first published**, both decided on
+   2026-12-04 (#41):
    - *Broken chain.* If revision 1 is still `approved`, revision 2 is
-     `superseded` and revision 3 is current, nothing active names revision 1,
-     so it is returned as active next to revision 3 (92.8% needs-resolution
-     in that case). Supersession is not transitive across inactive links.
-     L5 handles this case (95.6% clean).
+     `superseded` and revision 3 is current, nothing active named revision 1,
+     so it was returned as active next to revision 3 (92.8% needs-resolution
+     in that case). **Changed:** supersession now follows chains through
+     readable superseded assertions; the case is 95.0% clean (L5: 95.6%). The
+     remainder are chains through a revision the caller cannot read.
    - *Hidden successor.* Because authorization runs before supersession, a
      successor the caller cannot see does not suppress its visible
      predecessor. The caller receives stale guidance as active (93.3%
-     needs-resolution in that case; n = 13).
+     needs-resolution in that case; n = 13). **Kept on purpose:** suppressing
+     it would reveal hidden guidance exists; governed approval marks the
+     predecessor superseded instead. See
+     [applicability-and-precedence.md](../../../docs/applicability-and-precedence.md).
 6. **Authorization-first has a staleness cost for every system.** When the
    governing assertion is hidden from the caller, all authorization-first
    systems, repo-memory included, still deliver a non-governing same-topic
    assertion in about 38–39% of those queries (the base rule when the
    exception is hidden, or an unflipped predecessor when the current rule is
-   hidden). Suppressing it would reveal that something hidden exists. This is
-   a real trade-off between non-interference and freshness that the current
-   documents do not discuss.
+   hidden). Suppressing it would reveal that something hidden exists. This
+   trade-off is long established; the
+   [survey](../../access-aware-resolution/survey.md) covers it and the
+   position taken is documented in the precedence rules.
 
 ## Calibration with real data (2026-11-11)
 
@@ -149,6 +161,28 @@ rates, supersession links change the outcome for about 1–4% of queries, not
 about 10%. Exception, complement and restriction rates could not be measured
 and remain assumptions. See [results/CALIBRATED.md](results/CALIBRATED.md).
 
+## Engine change after this ablation (2026-12-04)
+
+Issue #41 adopted the broken-chain fix this ablation exposed:
+supersession now follows chains through readable superseded assertions
+([rule](../../../docs/applicability-and-precedence.md),
+[options measured](supersession-options.md)). All results in `results/` were
+regenerated with the changed engine; the L0–L5 rows are unchanged, as expected,
+because the change touches only the engine.
+
+| Configuration (16 systems, k = 5) | Full engine clean %, as first published | Full engine clean %, after change |
+|---|---|---|
+| Original assumptions | 97.2 | 99.4 |
+| Broken-chain case | 7.2 | 95.0 |
+| Exception-active case | 94.6 | 98.8 |
+| Calibrated, 22% unmarked | 99.4 | 100.0 |
+| Calibrated, 89% unmarked | 99.7 | 100.0 |
+
+The change was designed after seeing these failures on this generator, so the
+gain is expected by construction. It shows the rule works as intended; it is
+not evidence that the engine outperforms ordinary retrieval in practice. The
+first-published results are in git history at commit `75d07d6`.
+
 ## Limits
 
 - **Synthetic by construction.** Case frequencies (30% unflipped revisions,
@@ -157,8 +191,9 @@ and remain assumptions. See [results/CALIBRATED.md](results/CALIBRATED.md).
   the blended headline, because the blend follows the parameters.
 - **repo-memory's score is partly conformance.** The generator uses the same
   relation vocabulary the engine implements. The informative results are the
-  ladder position where ordinary filtering ties (L4), the L5 tie, and the
-  engine's own failures.
+  ladder position where ordinary filtering ties (L4), how close L5 comes and
+  how it fails, and the engine's own failures. The 2026-12-04 engine change was
+  made in response to those failures.
 - **Lexical ranking over templated text.** BM25 on generated sentences is
   not an embedding retriever over real documents. Real text would make
   topic matching harder for every system.

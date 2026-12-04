@@ -15,9 +15,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 81.2 (74–89) | 18.8 (11–26) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 94.8 (93–96) | 0.0 (0–0) | 5.2 (4–7) | 0.0 (0–0) |
 | RM without relations | 81.2 (74–89) | 18.8 (11–26) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 88.1 (84–91) | 11.9 (9–16) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 89.4 (87–92) | 10.6 (8–13) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 89.2 (82–96) | 10.8 (4–18) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 98.0 (95–100) | 2.0 (0–5) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 99.8 (99–100) | 0.2 (0–1) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## 16 systems, k=3 (757–872 assertions)
 
@@ -30,9 +30,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 79.0 (72–85) | 20.9 (15–27) | 0.0 (0–0) | 0.2 (0–1) |
 | L5 L4 +latest-wins per topic tag | 96.8 (95–98) | 0.0 (0–0) | 3.2 (2–5) | 0.0 (0–0) |
 | RM without relations | 79.0 (72–85) | 20.9 (15–27) | 0.0 (0–0) | 0.2 (0–1) |
-| RM supersession only | 89.1 (87–92) | 10.9 (8–13) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 90.8 (90–93) | 9.2 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 85.6 (79–91) | 14.3 (9–20) | 0.0 (0–0) | 0.1 (0–0) |
-| RM full (policy.py) | 97.2 (95–99) | 2.8 (1–5) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 99.4 (98–100) | 0.6 (0–2) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## 16 systems, k=5 (757–872 assertions)
 
@@ -45,9 +45,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 79.0 (72–85) | 21.0 (15–28) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 96.8 (95–98) | 0.0 (0–0) | 3.2 (2–5) | 0.0 (0–0) |
 | RM without relations | 79.0 (72–85) | 21.0 (15–28) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 89.1 (87–92) | 10.9 (8–13) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 90.8 (90–93) | 9.2 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 85.6 (79–91) | 14.4 (9–21) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 97.2 (95–99) | 2.8 (1–5) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 99.4 (98–100) | 0.6 (0–2) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## 16 systems, k=10 (757–872 assertions)
 
@@ -60,9 +60,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 79.0 (72–85) | 21.0 (15–28) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 96.8 (95–98) | 0.0 (0–0) | 3.2 (2–5) | 0.0 (0–0) |
 | RM without relations | 79.0 (72–85) | 21.0 (15–28) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 89.1 (87–92) | 10.9 (8–13) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 90.8 (90–93) | 9.2 (7–10) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 85.6 (79–91) | 14.4 (9–21) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 97.2 (95–99) | 2.8 (1–5) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 99.4 (98–100) | 0.6 (0–2) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## 64 systems, k=5 (2979–3397 assertions)
 
@@ -75,9 +75,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 80.4 (77–84) | 19.6 (16–23) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 98.2 (97–99) | 0.0 (0–0) | 1.8 (1–3) | 0.0 (0–0) |
 | RM without relations | 80.4 (77–84) | 19.6 (16–23) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 89.4 (86–91) | 10.6 (9–14) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 91.1 (89–93) | 8.9 (7–11) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 87.4 (85–89) | 12.6 (11–15) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 97.8 (96–99) | 2.2 (1–4) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 99.8 (99–100) | 0.2 (0–1) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: broken-chain (16 systems, k=5; 45 queries over 5 seeds)
 
@@ -90,9 +90,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 7.2 (0–25) | 92.8 (75–100) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 95.6 (78–100) | 0.0 (0–0) | 4.4 (0–22) | 0.0 (0–0) |
 | RM without relations | 7.2 (0–25) | 92.8 (75–100) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 7.2 (0–25) | 92.8 (75–100) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 84.4 (67–100) | 15.6 (0–33) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 7.2 (0–25) | 92.8 (75–100) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 7.2 (0–25) | 92.8 (75–100) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 95.0 (89–100) | 5.0 (0–11) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: complement (16 systems, k=5; 60 queries over 5 seeds)
 
@@ -105,9 +105,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 60.2 (43–67) | 39.8 (33–57) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 0.0 (0–0) | 0.0 (0–0) | 100.0 (100–100) | 0.0 (0–0) |
 | RM without relations | 60.2 (43–67) | 39.8 (33–57) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 78.6 (57–89) | 21.4 (11–43) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 81.7 (57–100) | 18.3 (0–43) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 75.7 (62–84) | 24.3 (16–38) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 96.9 (85–100) | 3.1 (0–15) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: exception-active (16 systems, k=5; 171 queries over 5 seeds)
 
@@ -122,7 +122,7 @@ from these tables and reported separately at the end.
 | RM without relations | 5.8 (0–23) | 94.2 (77–100) | 0.0 (0–0) | 0.0 (0–0) |
 | RM supersession only | 5.8 (0–23) | 94.2 (77–100) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 78.6 (68–90) | 21.4 (10–32) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 94.6 (88–100) | 5.4 (0–12) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 98.8 (97–100) | 1.2 (0–3) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: exception-inactive (16 systems, k=5; 111 queries over 5 seeds)
 
@@ -135,9 +135,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 78.8 (64–100) | 21.2 (0–36) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 91.0 (84–100) | 0.0 (0–0) | 9.0 (0–16) | 0.0 (0–0) |
 | RM without relations | 78.8 (64–100) | 21.2 (0–36) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 99.1 (96–100) | 0.9 (0–4) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 78.8 (64–100) | 21.2 (0–36) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 99.1 (96–100) | 0.9 (0–4) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: explicit-target (16 systems, k=5; 34 queries over 5 seeds)
 
@@ -150,9 +150,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 85.8 (75–100) | 14.2 (0–25) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 | RM without relations | 85.8 (75–100) | 14.2 (0–25) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 98.2 (91–100) | 1.8 (0–9) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 85.8 (75–100) | 14.2 (0–25) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 98.2 (91–100) | 1.8 (0–9) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 100.0 (100–100) | 0.0 (0–0) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: hidden-successor (16 systems, k=5; 13 queries over 5 seeds)
 
@@ -195,9 +195,9 @@ from these tables and reported separately at the end.
 | L4 +scope ancestry/targets | 5.5 (2–10) | 94.5 (90–98) | 0.0 (0–0) | 0.0 (0–0) |
 | L5 L4 +latest-wins per topic tag | 94.8 (92–96) | 0.0 (0–0) | 5.2 (4–8) | 0.0 (0–0) |
 | RM without relations | 5.5 (2–10) | 94.5 (90–98) | 0.0 (0–0) | 0.0 (0–0) |
-| RM supersession only | 70.4 (54–81) | 29.6 (19–46) | 0.0 (0–0) | 0.0 (0–0) |
+| RM supersession only | 83.9 (79–86) | 16.1 (14–21) | 0.0 (0–0) | 0.0 (0–0) |
 | RM overrides only | 5.5 (2–10) | 94.5 (90–98) | 0.0 (0–0) | 0.0 (0–0) |
-| RM full (policy.py) | 79.5 (56–95) | 20.5 (5–44) | 0.0 (0–0) | 0.0 (0–0) |
+| RM full (policy.py) | 96.0 (91–99) | 4.0 (1–9) | 0.0 (0–0) | 0.0 (0–0) |
 
 ## By case: plain (16 systems, k=5; 315 queries over 5 seeds)
 
@@ -242,9 +242,9 @@ No system can be clean here. `missed` is the safe outcome.
 | L4 +scope ancestry/targets | 0.0 (0–0) | 0.0 (0–0) | 60.9 (34–77) | 39.1 (23–66) |
 | L5 L4 +latest-wins per topic tag | 0.0 (0–0) | 0.0 (0–0) | 62.3 (41–77) | 37.7 (23–59) |
 | RM without relations | 0.0 (0–0) | 0.0 (0–0) | 60.9 (34–77) | 39.1 (23–66) |
-| RM supersession only | 0.0 (0–0) | 0.0 (0–0) | 61.6 (38–77) | 38.4 (23–62) |
+| RM supersession only | 0.0 (0–0) | 0.0 (0–0) | 62.3 (41–77) | 37.7 (23–59) |
 | RM overrides only | 0.0 (0–0) | 0.0 (0–0) | 60.9 (34–77) | 39.1 (23–66) |
-| RM full (policy.py) | 0.0 (0–0) | 0.0 (0–0) | 61.6 (38–77) | 38.4 (23–62) |
+| RM full (policy.py) | 0.0 (0–0) | 0.0 (0–0) | 62.3 (41–77) | 37.7 (23–59) |
 
 ## Queries with an unauthorized assertion delivered (16 systems, k=5)
 
