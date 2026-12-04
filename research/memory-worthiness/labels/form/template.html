@@ -129,6 +129,8 @@ let idx = 0, ref = null, inFlight = false, again = false, timer = null;
 
 try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.items) st = s; } catch (e) {}
 const item = id => (st.items[id] = Object.assign(blank(), st.items[id] || {}));
+const view = id => Object.assign(blank(), st.items[id] || {});
+const hasWork = s => Object.values((s && s.items) || {}).some(i => i && Object.entries(i).some(([k, v]) => k !== 'at' && v));
 
 function seg(host, name, opts) {
   host.innerHTML = opts.map(([v, t]) => `<input type="radio" name="${name}" id="${name}-${v}" value="${v}"><label for="${name}-${v}">${t}</label>`).join('');
@@ -141,7 +143,7 @@ $('sources').innerHTML = md(D.sources);
 document.querySelectorAll('.doc table').forEach(t => { const w = document.createElement('div'); w.className = 'scroll'; t.replaceWith(w); w.appendChild(t); });
 
 function render() {
-  const id = ORDER[idx], c = C[id], it = item(id);
+  const id = ORDER[idx], c = C[id], it = view(id);
   $('rail').innerHTML = ORDER.map((k, i) => `<button type="button" class="chip ${(st.items[k] || {}).label || ''}" data-i="${i}" aria-current="${i === idx}">${k.replace('RM-','')}</button>`).join('');
   $('doc').innerHTML = `<div class="cid">${id} · ${idx + 1} of ${ORDER.length}</div><h2></h2>` + md(c.md);
   $('doc').querySelector('h2').textContent = c.title;
@@ -230,9 +232,10 @@ async function connect() {
   const timeout = setTimeout(() => status('Cannot reach saved labels yet. Your edits stay in this browser.', true), 10000);
   try {
     const snap = await ref.get(); clearTimeout(timeout);
-    if (snap.exists) { const s = snap.data(); const mine = JSON.stringify(st.items) !== '{}'; if (!mine || (s.updated || '') >= (st.updated || '')) st = JSON.parse(JSON.stringify(s)); }
+    if (snap.exists) { const s = snap.data(); if (!hasWork(st) || (s.updated || '') >= (st.updated || '')) st = JSON.parse(JSON.stringify(s)); }
     status(snap.exists ? 'Saved labels loaded' : 'Ready. Labels save as you go.'); render();
-    if (JSON.stringify(st.items) !== '{}' && (!snap.exists || (snap.data().updated || '') < (st.updated || ''))) save();
+    // Only push local work made in this browser (it carries st.updated) that is newer than the saved copy; never write on load otherwise.
+    if (hasWork(st) && st.updated && (!snap.exists || (snap.data().updated || '') < st.updated)) save();
   } catch (e) { clearTimeout(timeout); ref = null; status('Saved labels unavailable (' + (e && e.code || 'error') + '). Using this browser.', true); }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
