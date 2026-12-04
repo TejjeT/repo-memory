@@ -1,0 +1,36 @@
+
+== original assumptions (16 systems, k=5, seeds 0-4)
+  shipped
+    headline: n=1875 clean 97.2 needs-resolution 2.8 missed 0.0 misleading 0.0
+    broken-chain: n=54 clean 3.7 needs-resolution 79.6 missed 0.0 misleading 16.7
+    hidden-successor: n=41 clean 2.4 needs-resolution 29.3 missed 4.9 misleading 63.4
+    governing-hidden: n=125 clean 0.0 needs-resolution 0.0 missed 61.6 misleading 38.4
+  A transitive
+    headline: n=1875 clean 99.0 needs-resolution 1.0 missed 0.0 misleading 0.0
+    broken-chain: n=54 clean 64.8 needs-resolution 18.5 missed 1.9 misleading 14.8
+    hidden-successor: n=41 clean 2.4 needs-resolution 29.3 missed 4.9 misleading 63.4
+    governing-hidden: n=125 clean 0.0 needs-resolution 0.0 missed 62.4 misleading 37.6
+  B suppress via hidden
+    headline: n=1875 clean 100.0 needs-resolution 0.0 missed 0.0 misleading 0.0
+    broken-chain: n=54 clean 83.3 needs-resolution 0.0 missed 11.1 misleading 5.6
+    hidden-successor: n=41 clean 31.7 needs-resolution 0.0 missed 68.3 misleading 0.0
+    governing-hidden: n=125 clean 0.0 needs-resolution 0.0 missed 86.4 misleading 13.6
+  B delivers differently from A for 285 of 1033 uncleared queries (each difference can reveal a hidden successor)
+
+== calibrated, 89% unmarked (16 systems, k=5, seeds 0-4)
+  shipped
+    headline: n=1910 clean 99.7 needs-resolution 0.3 missed 0.0 misleading 0.0
+    broken-chain: n=5 clean 0.0 needs-resolution 100.0 missed 0.0 misleading 0.0
+    hidden-successor: n=4 clean 50.0 needs-resolution 0.0 missed 0.0 misleading 50.0
+    governing-hidden: n=90 clean 0.0 needs-resolution 0.0 missed 90.0 misleading 10.0
+  A transitive
+    headline: n=1910 clean 99.9 needs-resolution 0.1 missed 0.0 misleading 0.0
+    broken-chain: n=5 clean 60.0 needs-resolution 40.0 missed 0.0 misleading 0.0
+    hidden-successor: n=4 clean 50.0 needs-resolution 0.0 missed 0.0 misleading 50.0
+    governing-hidden: n=90 clean 0.0 needs-resolution 0.0 missed 90.0 misleading 10.0
+  B suppress via hidden
+    headline: n=1910 clean 100.0 needs-resolution 0.0 missed 0.0 misleading 0.0
+    broken-chain: n=5 clean 100.0 needs-resolution 0.0 missed 0.0 misleading 0.0
+    hidden-successor: n=4 clean 50.0 needs-resolution 0.0 missed 50.0 misleading 0.0
+    governing-hidden: n=90 clean 0.0 needs-resolution 0.0 missed 92.2 misleading 7.8
+  B delivers differently from A for 47 of 1032 uncleared queries (each difference can reveal a hidden successor)
