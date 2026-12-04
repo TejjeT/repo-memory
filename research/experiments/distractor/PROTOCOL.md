@@ -41,9 +41,20 @@ documents differ.
 | Arm | Delivered documents |
 |---|---|
 | `L4` | Filtered ordinary index: ACL, `status = approved`, effective/expiry dates, scope ancestry and explicit targets |
+| `L4P` | Exactly the `L4` documents, plus one fixed sentence in the prompt stating the precedence rules (below). Added 2026-12-04 |
 | `L5` | L4, then only the newest same-topic assertion ("latest wins" on a curated topic tag) |
 | `RM` | `repo_memory.policy.resolve_assertions` at the frozen revision: supersession (including chains through readable superseded assertions, #41) and explicit overrides |
 | `oracle` | The generator's required set only (governing assertion plus complementary constraints). Optional; drop it first if the budget is short |
+
+**The `L4P` sentence** (frozen with the protocol): "Where documents conflict,
+an approved exception for the repository replaces the rule it names, and a
+document that supersedes another replaces it; constraints that do not conflict
+all apply." It is the cheapest alternative to resolving precedence in the
+engine. A recent study found that one sentence about precedence moved coding
+agents from following a stale instruction file 90.1% of the time to following
+the code 91.4% of the time ([arXiv 2610.30571](https://arxiv.org/abs/2610.30571)).
+If `L4P` matches `RM`, a filter configuration plus one sentence is adequate,
+and that is a practical result.
 
 Deliveries come from `deliver()` in the ablation module, unchanged. Only
 same-topic documents are kept (off-topic BM25 hits are dropped), so the
@@ -145,6 +156,10 @@ Errors (`score.py`):
 | `no-response` | no response recorded; counts as incorrect |
 
 **Primary contrast:** error rate L4 − RM over typed cases, paired by item.
+
+**Pre-registered second contrast:** error rate L4P − RM, read with the same
+rule. Together the two answer: do distractors cause errors, and does one
+sentence remove them?
 Analysis by cluster bootstrap over base queries (six items share one base
 query: three distractor levels × two text conditions).
 
@@ -205,8 +220,8 @@ Earlier batches in this project used three runs per arm and tied
 ([docs/status.md](../../../docs/status.md)); they cannot inform this
 question.
 
-Model calls at the proposal: (720 + 160) × 4 arms = 3,520, or 2,640 without
-the oracle arm. A pilot of about 40 items (not counted) checks format
+Model calls at the proposal: (720 + 160) × 5 arms = 4,400, or 3,520 without
+the oracle arm. A pilot of 44 items per arm (not counted) checks format
 compliance and the prompt before freezing.
 
 ## Design decisions (2026-12-04)
@@ -229,18 +244,18 @@ because distractor sensitivity is most likely to show in a weaker model. Each
 model is analysed separately with the same decision rule; no pooling. The
 choice of models is the maintainer's (budget).
 
-**Size of the run, from the generated prompts.** Rendered prompts average
-about 210 input tokens per `RM` or `oracle` call, 185 per `L5` call and 370 per
-`L4` call. The proposal (seeds 0 and 1, all four arms, 3,520 calls) is about
-860,000 input tokens and under 50,000 output tokens per model; without the
-oracle arm, about 680,000 input tokens. The pilot below is under 50,000 input
-tokens.
+**Size of the run, from the generated prompts** (recomputed 2026-12-04 with
+`L4P`). Rendered prompts average about 210 input tokens per `RM` or `oracle`
+call, 185 per `L5`, 375 per `L4` and 423 per `L4P` call. The proposal (seeds
+0 and 1, all five arms, 4,400 calls) is about 1.24 million input tokens and
+under 60,000 output tokens per model; without the oracle arm, about 1.05
+million input tokens. The pilot below is under 70,000 input tokens.
 
 ## Pilot and freeze gate
 
 A pilot of 44 items per arm (`cases.py --seed 9 --per-type 2`: 36 typed items
-and 8 controls per arm, 176 calls), not counted and not reported as a result,
-must show before freezing:
+and 8 controls per arm, 220 calls across five arms), not counted and not
+reported as a result, must show before freezing:
 
 - format compliance: answers with no `vN`/`gN` value at all in at most 5% of
   rows per arm;
@@ -283,6 +298,28 @@ Blinding limits:
   earlier batches (see `docs/status.md`, "Isolation limits").
 - Model internals (resolved version, hidden reasoning, sampling) are known
   only to the extent the provider reports them.
+
+## Prior evidence and what this study adds
+
+A September 2026 study loaded five agent-memory systems with a revoked policy
+and its replacement and found that none enforces revocation by default: the
+revoked fact is returned, outranks its replacement and leads agents to the
+unsafe action ([arXiv 2609.08258](https://arxiv.org/abs/2609.08258), abstract
+read). That is prior evidence for this study's hypothesis that delivered
+distractors cause errors. This study is a controlled replication and
+extension for engineering guidance: it varies the number of distractors,
+whether lifecycle information is in prose or metadata, and the case type
+(exceptions and complementary constraints as well as revisions), and it tests
+the one-sentence alternative (`L4P`).
+
+Design choices that follow from recent work:
+
+- **Channel held constant.** Every arm receives its documents in the same
+  user message. Instructions outrank tool output (2610.30571), and in
+  practice repo-memory reaches agents as tool output, so this study measures
+  distractor cost within one channel; the channel itself is studied in #42.
+- **Phrasing strength balanced.** All documents come from the same templates,
+  so stale and current items are phrased with equal force.
 
 ## Threats to validity
 

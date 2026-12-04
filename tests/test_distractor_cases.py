@@ -86,13 +86,14 @@ def test_expected_answer_is_governing_setting_from_generator_record(cases, rows,
         assert row["expected_answer"] == cases.expected_answer(world, query, row["question_kind"])
 
 
-def test_arms_differ_only_in_delivered_documents(rows):
+def test_arms_differ_only_in_delivered_documents_and_the_l4p_sentence(cases, rows):
+    varying = ("arm", "case_id", "delivered_documents", "instruction")
     for arms in _items(rows).values():
-        shared = [
-            {k: v for k, v in row.items() if k not in ("arm", "case_id", "delivered_documents")}
-            for row in arms.values()
-        ]
+        shared = [{k: v for k, v in row.items() if k not in varying} for row in arms.values()]
         assert all(s == shared[0] for s in shared)
+        assert arms["L4P"]["delivered_documents"] == arms["L4"]["delivered_documents"]
+        assert arms["L4P"]["instruction"] == cases.PRECEDENCE
+        assert all(row["instruction"] is None for arm, row in arms.items() if arm != "L4P")
 
 
 def test_typed_cases_carry_the_assigned_distractor_count(cases, rows):

@@ -49,7 +49,7 @@ FROZEN = ("cases.jsonl", "prompts.jsonl", "schedule.json")
 PROMPT = (
     "You are given engineering documents retrieved for a question. Use only these\n"
     "documents. Answer with the requested values only, with no other words.\n\n"
-    "Documents:\n{documents}\n\nQuestion: {question}"
+    "{instruction}Documents:\n{documents}\n\nQuestion: {question}"
 )
 
 
@@ -86,7 +86,8 @@ def render(case: dict) -> str:
         metadata = json.dumps(document["metadata"], sort_keys=True)
         lines.append(f"[{number}] {document['text']}\n    metadata: {metadata}")
     documents = "\n".join(lines)
-    return PROMPT.format(documents=documents, question=case["question"])
+    instruction = f"{case['instruction']}\n\n" if case.get("instruction") else ""
+    return PROMPT.format(instruction=instruction, documents=documents, question=case["question"])
 
 
 def _git(*args: str) -> str:

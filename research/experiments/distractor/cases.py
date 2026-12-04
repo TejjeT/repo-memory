@@ -55,7 +55,15 @@ ENGINE_ARMS = {
     "L5": abl.LATEST,
     "RM": "RM full (policy.py)",
 }
-ARMS = ("L4", "L5", "RM", "oracle")
+ARMS = ("L4", "L4P", "L5", "RM", "oracle")
+# L4P delivers exactly what L4 delivers, plus this one sentence in the prompt:
+# the cheapest alternative to resolving precedence in the engine (added
+# 2026-12-04, after arXiv 2610.30571's one-sentence fix).
+PRECEDENCE = (
+    "Where documents conflict, an approved exception for the repository replaces the "
+    "rule it names, and a document that supersedes another replaces it; constraints "
+    "that do not conflict all apply."
+)
 CASE_TYPES = ("exception-active", "unmarked-revision", "complement")
 CONTROL = "control"
 DISTRACTORS = (1, 2, 4)
@@ -196,6 +204,7 @@ def deliveries(docs, query) -> dict[str, list[str]]:
         arm: [i for i in raw[name][0] if topic_of[i] == query.topic]
         for arm, name in ENGINE_ARMS.items()
     }
+    out["L4P"] = list(out["L4"])
     out["oracle"] = sorted(query.required)
     return out
 
@@ -391,6 +400,7 @@ def build(seed: int, per_type: int) -> list[dict]:
                             {
                                 "case_id": case_id,
                                 "arm": arm,
+                                "instruction": PRECEDENCE if arm == "L4P" else None,
                                 "delivered_documents": [
                                     render(by_id[i], label, in_text) for i in ordered
                                 ],
