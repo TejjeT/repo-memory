@@ -66,3 +66,34 @@ so they measured *application* of context, not the time to discover, refresh
 or reuse it. That broader organizational hypothesis is open in #33 and needs
 the real candidate cases from #8 first. Consolidated results, per-batch
 delivery protocols and the next-work order: [docs/status.md](../docs/status.md).
+
+## Model-free delivery ablation
+
+[Delivery ablation](experiments/delivery-ablation/README.md) (2026-11-10,
+synthetic, no model) compares a ladder of ordinary metadata filters with the
+policy engine. A flat filter stack with structural scope equals the engine
+without relations; supersession/override links remove distractors but never
+recover missing guidance. It found two engine gaps (broken supersession chain,
+hidden successor), decided in #41 on 2026-12-04: chains are now followed
+(clean delivery 79.0% at L4 → 99.4% for the engine, up from 97.2%, a gain
+expected by construction), and hidden successors stay unsuppressed by design.
+"Topic tag + latest wins" comes close (96.8%) but silently drops
+complementary constraints. [publication-readiness.md](publication-readiness.md)
+assesses what this and the earlier ties mean for papers and patents.
+
+## December 2026 additions
+
+- [Landscape update, October–December 2026](landscape-update-2026-12.md) and a
+  [FalkorDB Auryn profile](open-source/falkordb-auryn.md): what changed since
+  the 2026-10-03 baseline, spot-checked. The most relevant new work for this
+  project: revoked facts in agent-memory systems are returned and acted on
+  (arXiv 2609.08258); instruction files outrank code because tool output
+  ranks lower (arXiv 2610.30571); memory harms some otherwise solvable tasks
+  (MemDev-Bench, arXiv 2610.27524).
+- [Access-aware resolution survey](access-aware-resolution/survey.md) (#44):
+  the freshness versus non-interference trade-off is long established.
+- Protocols, none frozen and no model called:
+  [distractor experiment](experiments/distractor/PROTOCOL.md) (#43),
+  [external benchmark study](experiments/external-benchmark/PROTOCOL.md)
+  (#42) and [timing case study](experiments/org-context-timing/PROTOCOL.md)
+  (#33).
