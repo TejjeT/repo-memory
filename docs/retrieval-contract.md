@@ -145,7 +145,7 @@ Normal retrieval applies:
 - hierarchy inheritance
 - explicit repository applicability
 - organization-boundary guardrails
-- supersession
+- supersession, including chains through readable superseded assertions
 - explicit overrides
 - conflict detection
 

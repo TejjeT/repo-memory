@@ -23,6 +23,10 @@ Given a target scope and time:
 
 4. **Supersession**
    - an active successor removes a superseded assertion from normal retrieval
+   - the successor may name it directly, or through a chain of assertions that
+     were themselves superseded (see "Supersession chains")
+   - only assertions the caller can read take part; a hidden successor
+     suppresses nothing (see "Hidden successors and restricted guidance")
    - history remains inspectable
 
 5. **Explicit overrides**
@@ -104,6 +108,75 @@ EA-006
 ```
 
 Normal retrieval returns EA-006. Audit retrieval may return both.
+
+### Supersession chains
+
+Decided 2026-12-04 (#41, under the maintainer's delegation; reversible).
+
+An older revision is sometimes left `approved` when its replacement was
+recorded only on the successor, and that replacement was later replaced
+itself:
+
+```text
+EA-R1  approved                      (never marked superseded)
+EA-R2  superseded   supersedes EA-R1, superseded_by EA-R3
+EA-R3  approved     supersedes EA-R2
+```
+
+Normal retrieval returns only EA-R3. An assertion is removed when an active,
+applicable successor names it directly **or through a chain** whose every link:
+
+- was itself superseded: status `superseded`, or `archived` while still naming
+  a successor in `superseded_by` (it was superseded, then archived);
+- is readable by the caller;
+- applies to the target scope.
+
+A relationship counts when either side declares it. A rejected, proposed,
+expired or otherwise archived assertion does not carry a chain, so a rule it
+would have replaced stays current unless the successor names it directly.
+Self-links are ignored and cycles terminate.
+
+Governed writes ([lifecycle.md](lifecycle.md)) do not create such chains:
+approving a successor marks its predecessors superseded in the same commit.
+Chains matter for corpora written directly to storage.
+
+Measured effect on the synthetic ablation: queries with a broken chain went
+from 3.7% to about 65% clean delivery; see
+[supersession-options.md](../research/experiments/delivery-ablation/supersession-options.md).
+
+### Hidden successors and restricted guidance
+
+Decided 2026-12-04 (#41 gap 2 and #44, under the maintainer's delegation;
+reversible).
+
+Resolution uses only what the caller can read. A successor, exception or
+related assertion the caller cannot read does not change what they receive.
+If a caller can read a rule but not its replacement, they keep receiving the
+rule as current.
+
+This is deliberate. Suppressing the rule, or adding a "restricted guidance
+exists" marker, would tell the caller that hidden guidance exists in their
+topic. That trade-off between freshness and non-interference is well
+established (see the
+[survey](../research/access-aware-resolution/survey.md)), and returning the
+visible view unchanged is the common default in access-controlled search.
+
+The remedy is a governed act, not a read-time inference:
+
+- Approving a successor through the lifecycle marks its predecessor
+  `superseded` in the same commit, recorded with actor and reason. That is an
+  authorized release of one fact: the old rule is no longer current.
+- A caller who can read the old rule then no longer receives it from search,
+  and a direct fetch shows `status: superseded` with the successor's ID
+  withheld. Status is an attribute of the readable assertion itself and is
+  returned as such.
+- Corpora written directly to storage bypass this; keep them consistent or
+  route writes through the lifecycle.
+
+Not implemented: the retrieval contract distinguishes "may know it exists"
+(`discover`) from "may read it", but resolution takes a single yes/no
+authorization decision. A "restricted guidance exists" marker would need that
+split; add it when a deployment needs one.
 
 ## Conflicts
 
