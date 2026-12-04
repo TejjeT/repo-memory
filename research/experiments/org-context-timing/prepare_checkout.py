@@ -36,6 +36,12 @@ from pathlib import Path, PurePosixPath
 BRANCH = "task"
 
 
+def _iso(value: str) -> str:
+    """One spelling for git's ISO dates (``Z`` and ``+00:00`` are both used)."""
+
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
+
+
 class GitError(Exception):
     pass
 
@@ -104,7 +110,8 @@ def leak_checks(dest: Path, revision: str, absent_paths: list[str]) -> dict:
     reachable_listing = git(dest, "rev-list", "--objects", "--all").splitlines()
     reachable = {line.split()[0] for line in reachable_listing}
     unreachable = sorted(stored - reachable)
-    dates = git(dest, "log", "--all", "--format=%cI").split()
+    # Normalised, because git prints UTC as "+00:00" or "Z" depending on version.
+    dates = [_iso(value) for value in git(dest, "log", "--all", "--format=%cI").split()]
     absent = [absent_path_record(dest, revision, path) for path in absent_paths]
 
     checks = {
@@ -118,7 +125,7 @@ def leak_checks(dest: Path, revision: str, absent_paths: list[str]) -> dict:
     }
     return {
         "commit_count": len(retained),
-        "revision_commit_date": git(dest, "log", "-1", "--format=%cI", revision).strip(),
+        "revision_commit_date": _iso(git(dest, "log", "-1", "--format=%cI", revision).strip()),
         "newest_commit_date": max(dates, key=datetime.fromisoformat) if dates else None,
         "refs": refs,
         "remotes": remotes,
