@@ -20,28 +20,32 @@ over a replaceable backend, **not** a mandatory SQLite/REST/vector service.
 | Bounded coding-agent evaluation (repo only / generic retrieval / repo-memory) | Done; no incremental memory benefit shown; three runs per arm | #5 |
 | Governed lifecycle writes with roles and redacted history | Done in-process; OpenViking store is single-writer only | #3 |
 | Docs reconciliation | Done | #29 |
-| Time-to-correct-context protocol | Drafted, not frozen; sample size under revision | #33 |
+| Time-to-correct-context protocol | v0.2: descriptive case study, scanner and leak-checked checkouts built; not frozen | #33 |
 | Model-free delivery ablation, calibrated with real supersession rates | Done | #40 |
-| External benchmark selection | Recommendation made; release location to confirm | #39 |
+| External benchmark selection | VibeMemBench recommended (data verified public) | #39 |
+| Supersession chains; hidden-successor position | Decided and implemented 2026-12-04 (delegated) | #41 |
+| Access-aware resolution survey | Done; no read-time design change now | #44 |
+| Distractor experiment | Protocol v0.2, collector built; not frozen | #43 |
+| External benchmark study | Draft v0.1 on VibeMemBench; needs a Docker host | #42 |
 
 ## Next, in order
 
 Direction decided 2026-11-11: **research and independent measurement**, not a
 competing product, and no patent filing. The plan and its reasons are in #38.
 
-1. **Memory-worthiness labels** (#8) — the candidate sample and a blinded
-   labelling packet exist; human labels are pending. Agreement needs a second
+1. **Memory-worthiness labels** (#8) — 20 candidates and a labelling form
+   exist; the maintainer's labels are pending. Agreement needs a second
    reviewer.
-2. **Supersession edge cases** (#41) — decide the broken-chain and
-   hidden-successor behavior found by the delivery ablation.
-3. **Powered agent study on an external benchmark** (#42) — preregistered,
-   with Mneme as an arm. Prior studies indicate 120–200 tasks are needed to
-   detect small effects. Model and budget are not yet chosen.
-4. **Distractor experiment** (#43) — do agents err when a filtered index
-   delivers the governing rule alongside stale or overridden ones?
-5. **Access-aware resolution** (#44) — problem statement and prior-art survey.
-6. **Time-to-correct-context protocol** (#33) — revise sample size before
-   freezing; decide what #42 replaces.
+2. **Distractor experiment** (#43) — run first once a model and budget are
+   chosen: the cheapest study (short calls) and the one that tests what is
+   distinctive about the engine. Pilot, freeze, collect.
+3. **External benchmark study** (#42) — VibeMemBench; needs a Docker host as
+   well as a model and budget. Measures whether verified experience helps a
+   frontier model and whether tool delivery costs anything.
+4. **Timing case study** (#33) — descriptive, per case; 141 agentic trials.
+5. **OpenViking adapter re-verification** against 0.5.x (needs a live
+   server); the backend added a Rules (Beta) API since the adapter was
+   verified on 0.4.23.
 
 ## Deferred
 

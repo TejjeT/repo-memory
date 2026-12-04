@@ -1,7 +1,7 @@
 # Project Status
 
 Reconciled 2026-11-04 against `main` at `8dbe325` (issue #29); updated
-2026-11-16 for work through PR #37. This page is
+2026-11-16 and 2026-12-04 for work through PR #37. This page is
 the single place that says what is implemented, what the trials did and did
 not show, and what comes next. Where this page and an older planning document
 disagree, this page and [`v0-scope.md`](v0-scope.md) win.
@@ -168,12 +168,25 @@ patent filing. The plan is #38.
 4. **#3 governed lifecycle** — implemented in-process (PR #37); selected by
    the maintainer on 2026-11-12.
 5. **#39 benchmark selection and #40 calibration** — done, pending review.
-6. **#8 memory-worthiness labels** — candidate sample and blinded labelling
-   packet are ready; human labels are pending. Model-generated labels do not
+   VibeMemBench verified public and recommended (2026-12-04).
+6. **#41 supersession edge cases** — decided 2026-12-04 under delegation:
+   chains followed, hidden successors unsuppressed by design.
+7. **#44 access-aware resolution** — survey done; no read-time design change
+   now; position documented in
+   [applicability-and-precedence.md](applicability-and-precedence.md).
+8. **#8 memory-worthiness labels** — 20 candidates and a labelling form are
+   ready; the maintainer's labels are pending. Model-generated labels do not
    count. Reporting agreement needs a second reviewer.
-7. **#41 supersession edge cases** — maintainer decision.
-8. **#42 powered agent study** on an external benchmark with Mneme as an arm,
-   and **#43** distractor experiment. Model and budget not yet chosen.
-9. **#44 access-aware resolution** — survey.
-10. **#33 timing protocol** — drafted (PR #36), not frozen; revise sample size
-    and decide what #42 replaces before any collection.
+9. **Three protocols ready for a model and budget**, none frozen, no model
+   called:
+   - **#43 distractor experiment** — five arms including a one-sentence
+     precedence arm; collector built; 4,400 short calls (about 1.24 million
+     input tokens) per model, after a 220-call pilot.
+   - **#42 external benchmark (VibeMemBench)** — does verified experience help
+     a frontier model, and does delivering it as a tool cost anything? 888
+     agent runs per model; needs a Docker host.
+   - **#33 timing case study** — descriptive, per case; 141 agentic trials;
+     marker scanner and leak-checked checkouts built.
+
+Landscape since 2026-10-03:
+[landscape-update-2026-12.md](../research/landscape-update-2026-12.md).

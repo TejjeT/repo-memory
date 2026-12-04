@@ -351,14 +351,16 @@ It is not intended to be:
 
 Contract, policy, OpenViking adapter, context assembly, authenticated
 boundary, read-only MCP tools, governed lifecycle writes and the bounded #5
-evaluation are done. Next, in order (plan: #38):
+evaluation are done, as are the supersession-chain rule (#41) and the
+access-aware resolution survey (#44). Next, in order (plan: #38):
 
 1. human labels for the memory-worthiness sample (#8)
-2. decide two supersession edge cases in the engine (#41)
-3. a preregistered agent study on an external benchmark at an adequate sample
-   size (#42), and a test of whether leftover distractors cause agent errors
-   (#43)
-4. access-aware resolution: problem statement and survey (#44)
+2. the distractor experiment (#43): do agents err when a filtered index
+   delivers the governing rule alongside stale or overridden ones, and does
+   one sentence about precedence fix it? Protocol and collector are ready;
+   needs a model and budget
+3. an external benchmark study on VibeMemBench (#42) and a timing case study
+   (#33); protocols drafted
 
 See [ROADMAP.md](ROADMAP.md) and [docs/status.md](docs/status.md).
 

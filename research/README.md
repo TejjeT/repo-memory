@@ -80,3 +80,20 @@ expected by construction), and hidden successors stay unsuppressed by design.
 "Topic tag + latest wins" comes close (96.8%) but silently drops
 complementary constraints. [publication-readiness.md](publication-readiness.md)
 assesses what this and the earlier ties mean for papers and patents.
+
+## December 2026 additions
+
+- [Landscape update, October–December 2026](landscape-update-2026-12.md) and a
+  [FalkorDB Auryn profile](open-source/falkordb-auryn.md): what changed since
+  the 2026-10-03 baseline, spot-checked. The most relevant new work for this
+  project: revoked facts in agent-memory systems are returned and acted on
+  (arXiv 2609.08258); instruction files outrank code because tool output
+  ranks lower (arXiv 2610.30571); memory harms some otherwise solvable tasks
+  (MemDev-Bench, arXiv 2610.27524).
+- [Access-aware resolution survey](access-aware-resolution/survey.md) (#44):
+  the freshness versus non-interference trade-off is long established.
+- Protocols, none frozen and no model called:
+  [distractor experiment](experiments/distractor/PROTOCOL.md) (#43),
+  [external benchmark study](experiments/external-benchmark/PROTOCOL.md)
+  (#42) and [timing case study](experiments/org-context-timing/PROTOCOL.md)
+  (#33).
