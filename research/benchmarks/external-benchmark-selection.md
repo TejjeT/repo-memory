@@ -54,6 +54,16 @@ Two related studies bear directly on our own results:
 
 ## Recommendation
 
+**Revised 2026-12-04:** SWE-ContextBench has no findable data release, and
+VibeMemBench's dataset was verified public (Apache-2.0, revision
+`11164976`), so **VibeMemBench is now the recommended benchmark** for #42; see
+the [draft protocol](../experiments/external-benchmark/PROTOCOL.md) and the
+[follow-up](external-benchmark-followup.md). MemDev-Bench
+([arXiv 2610.27524](https://arxiv.org/abs/2610.27524), 555 tasks with
+relevance-annotated histories, published 2026-10-20) would suit the harm
+question better, but no data release was found. The original recommendation
+below is kept for the record.
+
 1. **For the powered study (#42): SWE-ContextBench Lite**, if its release can
    be located and its licence permits. Reasons: 99 evaluation tasks with
    test-based scoring, an oracle arm already defined, per-instance cost stated

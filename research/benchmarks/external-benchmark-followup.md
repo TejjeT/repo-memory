@@ -34,9 +34,15 @@ would be a reconstruction, not the benchmark.
   target's sandbox image.
 - **Data:** the README says the 111 targets and 3,634 trajectories are
   distributed on Hugging Face as `Tongyi-ConvAI/VibeMemBench`, but its own
-  dataset badge reads "HuggingFace coming soon" with a TODO comment. Whether
-  the dataset is public could not be checked: **huggingface.co is refused by
-  this environment's network proxy.**
+  dataset badge reads "HuggingFace coming soon" with a TODO comment.
+  **Update 2026-12-04:** with huggingface.co allowed, the dataset API shows it
+  is public and not gated: revision `11164976b4f920cdb0d0cd570ca572e49acea1e8`
+  (created and last modified 2026-10-19), Apache-2.0, `test.parquet` (111
+  targets) plus 3,634 trajectories in nine languages. The badge is stale. File
+  downloads redirect to `us.aws.cdn.hf.co`, which is still blocked here, so
+  the targets file itself was not read. The dataset card warns that each
+  repository's history folder includes the target's own trajectory; only
+  earlier issues may be fed.
 - Per-target licences are recorded in a `license` column of the dataset
   (README), so reuse terms may vary by target.
 
@@ -54,8 +60,10 @@ offline commands, recording the version.
 
 ## Needed before #42 can be frozen
 
-1. Ask the SWE-ContextBench authors for the data, or switch the recommendation
-   to VibeMemBench.
-2. Allow `huggingface.co` for this environment (to confirm the VibeMemBench
-   dataset is public and fetch it), and decide where Docker-based runs happen.
-3. Decide whether to install Mneme for evaluation.
+1. ~~Ask the SWE-ContextBench authors for the data, or switch the
+   recommendation to VibeMemBench.~~ Switched to VibeMemBench on 2026-12-04;
+   see the [draft protocol](../experiments/external-benchmark/PROTOCOL.md).
+2. ~~Allow `huggingface.co`.~~ Done 2026-12-04. Decide where Docker-based
+   runs happen (this session has the Docker client but no daemon).
+3. Mneme is excluded from #42 (it stores decision rules, not task
+   experience); a decision-applicability comparison is a separate study.
