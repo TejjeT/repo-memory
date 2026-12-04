@@ -1,0 +1,243 @@
+<title>Memory-Worthiness Labels</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a reviewer's worksheet, calm and exact
+   IDEA a pharmacy label: each candidate gets a printed label, green for keep
+   PICTURE the worksheet itself; a strip of 20 label chips shows progress
+   COLOUR white, emerald #00a86b, pale pink #ffd6e0, black; night #04140d
+   TYPE Schibsted Grotesk 800 display + Schibsted Grotesk text
+   LAYOUT laptop: header box, chip strip, candidate text left and sticky form right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#e6f1ea);--em:#00a86b;--emInk:light-dark(#00704a,#3fd69b);--pink:light-dark(#ffd6e0,#f3b8c7);--soft:light-dark(#f2f7f4,#0b2219);--line:color-mix(in srgb,var(--ink) 16%,transparent);--mute:color-mix(in srgb,var(--ink) 68%,transparent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:18px}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.lede{margin:8px 0 0;color:var(--mute);max-width:62ch}
+.count{background:var(--em);color:#fff;padding:14px 18px;min-width:150px}
+.count b{display:block;font-size:44px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.who{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:16px}
+.who label{display:flex;gap:8px;align-items:center}
+input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;width:100%}
+.who input[type=text]{width:16em}
+.status{color:var(--mute);font-size:14px}
+.status.bad{color:#c0392b}
+.rail{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.chip{font:600 13px/1 "Schibsted Grotesk",sans-serif;padding:9px 8px;min-width:64px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:3px}
+.chip.keep{background:var(--em);border-color:var(--em);color:#fff}
+.chip.do-not-keep{background:var(--ink);color:var(--bg)}
+.chip.uncertain{background:var(--pink);border-color:var(--pink);color:#111}
+.chip[aria-current=true]{outline:3px solid var(--emInk);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.doc h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 14px;font-weight:800}
+.cid{font-weight:800;color:var(--emInk)}
+.doc p,.doc li{max-width:68ch}
+.doc table{border-collapse:collapse;font-size:14px}
+.doc td,.doc th{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.scroll{overflow-x:auto}
+.doc code{font-size:.92em;background:var(--soft);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.form{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);border:2px solid var(--ink);padding:18px;background:var(--bg)}
+.form h3{margin:0 0 4px;font-size:15px}
+.q{margin:0 0 16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{border:1.5px solid var(--ink);border-radius:3px;padding:9px 12px;min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;font-size:15px}
+.seg input:focus-visible+label{outline:3px solid var(--emInk);outline-offset:2px}
+.seg input:checked+label{background:var(--ink);color:var(--bg)}
+.seg input[value=keep]:checked+label{background:var(--em);border-color:var(--em);color:#fff}
+.seg input[value=uncertain]:checked+label{background:var(--pink);border-color:var(--pink);color:#111}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;margin-bottom:16px}
+.crit .seg label{padding:6px 9px;min-height:36px;font-size:14px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:8px}
+button.btn{font:600 15px "Schibsted Grotesk",sans-serif;padding:10px 16px;min-height:44px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:3px;cursor:pointer}
+button.btn.go{background:var(--em);border-color:var(--em);color:#fff}
+details{border-top:1px solid var(--line);padding-block:10px}
+summary{cursor:pointer;font-weight:600}
+.done{background:var(--pink);color:#111;padding:14px 18px;margin-top:16px}
+textarea.csv{font:13px/1.4 ui-monospace,monospace;height:160px}
+@media(max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.form{position:static}header .wrap{grid-template-columns:minmax(0,1fr)}.count{justify-self:start}}
+@media(max-width:600px){.who input[type=text]{width:100%}.who label{width:100%}}
+</style>
+
+<header class="band"><div class="wrap">
+  <div>
+    <h1>Memory-worthiness labels</h1>
+    <p class="lede">Label each candidate keep, do-not-keep or uncertain, on your own judgement. Issue #8, annotation guide v0.2. The selector's guesses are not on this page.</p>
+  </div>
+  <div class="count"><b id="n">0/20</b>labelled</div>
+</div>
+<div class="wrap">
+  <div class="who">
+    <label for="alias">Reviewer ID <input type="text" id="alias" autocomplete="off" placeholder="a pseudonym is fine"></label>
+    <label for="seen35"><input type="checkbox" id="seen35"> I read the PR #35 version of RM-C1 to RM-C6, which showed the selector's guesses</label>
+    <span class="status" id="status" role="status">Loading…</span>
+  </div>
+  <nav class="rail" id="rail" aria-label="Candidates"></nav>
+</div></header>
+
+<main class="band"><div class="wrap main">
+  <article class="doc" id="doc"></article>
+  <form class="form" id="form" autocomplete="off">
+    <div class="q"><h3>Label</h3><div class="seg" id="label"></div><p class="hint" id="labelHint"></p></div>
+    <h3>Criteria</h3>
+    <div class="crit" id="crit"></div>
+    <div class="q" id="fAlt"><h3><label for="alternative">Which cheaper alternative applies?</label></h3><input type="text" id="alternative"></div>
+    <div class="q" id="fScope"><h3><label for="proposed_scope">Proposed scope</label></h3><input type="text" id="proposed_scope"></div>
+    <div class="q" id="fChange"><h3><label for="would_change">What evidence would change this label?</label></h3><input type="text" id="would_change"></div>
+    <div class="q"><h3><label for="notes">Notes and cited evidence</label></h3><textarea id="notes" rows="3"></textarea></div>
+    <div class="nav"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn go" id="next">Next</button></div>
+  </form>
+</div></main>
+
+<section class="band"><div class="wrap">
+  <div class="done" id="done" hidden>All 20 are labelled. Tell Claude in chat to collect them. Only then open the selector's dispositions.</div>
+  <details><summary>Annotation guide (labels, criteria, alternatives)</summary><div class="doc" id="guide"></div></details>
+  <details><summary>Sources and limits of the RM-E candidates</summary><div class="doc" id="sources"></div></details>
+  <details id="exp"><summary>Export as CSV</summary>
+    <p class="hint">Same columns as TEMPLATE.csv. Claude can also read your saved labels directly.</p>
+    <textarea class="csv" id="csv" readonly></textarea>
+    <p><button type="button" class="btn" id="copy">Copy CSV</button> <span class="status" id="copied"></span></p>
+  </details>
+</div></section>
+
+<script id="data" type="application/json">/*DATA*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const ORDER = D.order, C = D.candidates;
+const LABELS = [['keep','Keep'],['do-not-keep','Do not keep'],['uncertain','Uncertain']];
+const CRIT = [['costly','Costly to reconstruct'],['actionable','Actionable and likely to recur'],['scope_ok','Identifiable scope, provenance, stability'],['consequential','Consequential if missed']];
+const HINT = {keep:'All four criteria hold and no cheaper alternative is adequate.', 'do-not-keep':'A criterion fails, or a cheaper alternative already works. Name it.', uncertain:'Evidence is insufficient or reviewers could reasonably disagree.'};
+const TEXT = ['alternative','proposed_scope','would_change','notes'];
+const LS = 'mw-labels-v02';
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+const md = s => window.marked ? marked.parse(s) : s.split(/\n{2,}/).map(p => /^- /.test(p)
+  ? '<ul>' + p.split(/\n(?=- )/).map(li => '<li>' + inline(li.replace(/^- /, '').replace(/\n\s*/g, ' ')) + '</li>').join('') + '</ul>'
+  : '<p>' + inline(p.replace(/\n\s*/g, ' ')) + '</p>').join('');
+const blank = () => ({label:'',costly:'',actionable:'',scope_ok:'',consequential:'',alternative:'',proposed_scope:'',would_change:'',notes:'',at:''});
+
+let st = {alias:'', seen35:false, items:{}};
+let idx = 0, ref = null, inFlight = false, again = false, timer = null;
+
+try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.items) st = s; } catch (e) {}
+const item = id => (st.items[id] = Object.assign(blank(), st.items[id] || {}));
+const view = id => Object.assign(blank(), st.items[id] || {});
+const hasWork = s => Object.values((s && s.items) || {}).some(i => i && Object.entries(i).some(([k, v]) => k !== 'at' && v));
+
+function seg(host, name, opts) {
+  host.innerHTML = opts.map(([v, t]) => `<input type="radio" name="${name}" id="${name}-${v}" value="${v}"><label for="${name}-${v}">${t}</label>`).join('');
+}
+seg($('label'), 'label', LABELS);
+$('crit').innerHTML = CRIT.map(([k, t]) => `<span>${t}</span><div class="seg" id="c-${k}"></div>`).join('');
+CRIT.forEach(([k]) => seg($('c-' + k), k, [['yes','Yes'],['no','No'],['unknown','Unknown']]));
+$('guide').innerHTML = md(D.guide);
+$('sources').innerHTML = md(D.sources);
+document.querySelectorAll('.doc table').forEach(t => { const w = document.createElement('div'); w.className = 'scroll'; t.replaceWith(w); w.appendChild(t); });
+
+function render() {
+  const id = ORDER[idx], c = C[id], it = view(id);
+  $('rail').innerHTML = ORDER.map((k, i) => `<button type="button" class="chip ${(st.items[k] || {}).label || ''}" data-i="${i}" aria-current="${i === idx}">${k.replace('RM-','')}</button>`).join('');
+  $('doc').innerHTML = `<div class="cid">${id} · ${idx + 1} of ${ORDER.length}</div><h2></h2>` + md(c.md);
+  $('doc').querySelector('h2').textContent = c.title;
+  $('doc').querySelectorAll('table').forEach(t => { const w = document.createElement('div'); w.className = 'scroll'; t.replaceWith(w); w.appendChild(t); });
+  for (const r of document.querySelectorAll('#form input[type=radio]')) r.checked = it[r.name] === r.value;
+  TEXT.forEach(k => { $(k).value = it[k]; });
+  $('labelHint').textContent = HINT[it.label] || '';
+  $('fAlt').hidden = it.label !== 'do-not-keep';
+  $('fScope').hidden = it.label !== 'keep';
+  $('fChange').hidden = it.label !== 'uncertain';
+  $('prev').disabled = idx === 0;
+  $('next').textContent = idx === ORDER.length - 1 ? 'Back to first' : 'Next';
+  const n = ORDER.filter(k => (st.items[k] || {}).label).length;
+  $('n').textContent = `${n}/${ORDER.length}`;
+  $('done').hidden = n < ORDER.length;
+  $('alias').value = st.alias; $('seen35').checked = st.seen35;
+  $('csv').value = csv();
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+
+function csv() {
+  const cols = ['candidate_id','guide_version','reviewer','date','label','costly_to_reconstruct','actionable_and_recurring','scope_provenance_stability','consequential_if_missed','alternative_if_do_not_keep','proposed_scope_if_keep','evidence_that_would_change_label','notes'];
+  const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const rows = ORDER.map(id => {
+    const it = Object.assign(blank(), st.items[id] || {});
+    const note = (st.seen35 && id.startsWith('RM-C') ? '[saw PR #35 selector guesses] ' : '') + it.notes;
+    return [id, D.guideVersion, st.alias, it.at, it.label, it.costly, it.actionable, it.scope_ok, it.consequential, it.alternative, it.proposed_scope, it.would_change, note.trim()].map(v => q(String(v || ''))).join(',');
+  });
+  return [cols.join(','), ...rows].join('\n');
+}
+
+function status(t, bad) { $('status').textContent = t; $('status').className = 'status' + (bad ? ' bad' : ''); }
+
+function changed() {
+  st.updated = new Date().toISOString();
+  try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {}
+  if (!ref) { status('Saved in this browser only. Claude cannot read it; use Export below.'); return; }
+  status('Saving…'); clearTimeout(timer); timer = setTimeout(save, 700);
+}
+async function save() {
+  if (inFlight) { again = true; return; }
+  inFlight = true;
+  try { await ref.set(JSON.parse(JSON.stringify(st))); status('Saved for Claude to collect'); }
+  catch (e) { status('Not saved: ' + (e && e.code || 'error') + '. Kept in this browser.', true); }
+  inFlight = false;
+  if (again) { again = false; save(); }
+}
+
+$('form').addEventListener('change', e => {
+  const it = item(ORDER[idx]);
+  if (e.target.type === 'radio') it[e.target.name] = e.target.value;
+  else if (TEXT.includes(e.target.id)) it[e.target.id] = e.target.value;
+  it.at = new Date().toISOString().slice(0, 10);
+  changed(); render();
+});
+$('form').addEventListener('input', e => { if (TEXT.includes(e.target.id)) { item(ORDER[idx])[e.target.id] = e.target.value; changed(); } });
+$('alias').addEventListener('input', e => { st.alias = e.target.value.trim(); changed(); });
+$('seen35').addEventListener('change', e => { st.seen35 = e.target.checked; changed(); render(); });
+$('rail').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { idx = +b.dataset.i; render(); window.scrollTo({top: 0}); } });
+const go = d => { idx = (idx + d + ORDER.length) % ORDER.length; render(); $('doc').scrollIntoView({block: 'start'}); };
+$('prev').addEventListener('click', () => go(-1));
+$('next').addEventListener('click', () => go(1));
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text],textarea')) return;
+  if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft' && idx > 0) go(-1);
+});
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(csv()); $('copied').textContent = 'Copied'; }
+  catch (e) { $('csv').select(); $('copied').textContent = 'Select the text above and copy it'; }
+});
+window.addEventListener('hashchange', () => { const i = ORDER.indexOf(location.hash.slice(1)); if (i >= 0 && i !== idx) { idx = i; render(); } });
+
+const start = h => {
+  const i = ORDER.indexOf(location.hash.slice(1)); if (i >= 0) idx = i;
+  if (h && Number.isInteger(h.idx)) idx = h.idx;
+  render();
+  window.claude?.hot?.snapshot?.(() => ({idx}));
+  connect();
+};
+async function connect() {
+  const use = n => (window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
+  const [db, user] = await Promise.all([use('db'), use('user')]);
+  const uid = user ? await user.id() : null;
+  if (!db || !uid) { status('Saving in this browser only. Claude cannot read it; use Export below.'); return; }
+  ref = db.doc('labels/' + uid);
+  const timeout = setTimeout(() => status('Cannot reach saved labels yet. Your edits stay in this browser.', true), 10000);
+  try {
+    const snap = await ref.get(); clearTimeout(timeout);
+    if (snap.exists) { const s = snap.data(); if (!hasWork(st) || (s.updated || '') >= (st.updated || '')) st = JSON.parse(JSON.stringify(s)); }
+    status(snap.exists ? 'Saved labels loaded' : 'Ready. Labels save as you go.'); render();
+    // Only push local work made in this browser (it carries st.updated) that is newer than the saved copy; never write on load otherwise.
+    if (hasWork(st) && st.updated && (!snap.exists || (snap.data().updated || '') < st.updated)) save();
+  } catch (e) { clearTimeout(timeout); ref = null; status('Saved labels unavailable (' + (e && e.code || 'error') + '). Using this browser.', true); }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
