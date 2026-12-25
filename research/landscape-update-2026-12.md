@@ -270,6 +270,26 @@ in two systems surveyed. Deterministic precedence is established practice (XACML
 Mneme), so the contribution here is measuring where the approaches disagree
 and at what cost, not novelty.
 
+### Hindsight (added 2026-12-10)
+
+Read: `vectorize-io/hindsight` at `1c80461` (2026-12-09), MIT; full profile in
+[open-source/hindsight.md](open-source/hindsight.md). Not in the 2026-12-04
+pass.
+
+- An agent memory server whose retain step stores LLM-extracted facts, with
+  background model consolidation that "strengthens, weakens or extends an
+  existing belief instead of silently replacing it".
+- A coding-agents plugin builds a per-repository bank automatically from git
+  history and past sessions and injects it at session start. On the vendor's
+  own `sdebench` (61 tasks in one repository), task success is unchanged
+  (60–61 of 61 either way) while corrections and cost per task fall.
+- Tag filters are applied in SQL before ranking; the default tag mode also
+  returns untagged memories.
+
+*Interpretation:* the strongest generic-memory competitor for the
+coding-agent claim, and a candidate baseline for #42; not a fit for the
+engine's deterministic semantics.
+
 ### Others
 
 - **Zep:** SDK v4 (4.0.0 in October, 4.2.0 on 2026-11-24). Changelog content,
@@ -345,7 +365,7 @@ matter as much as the content.
 
 | Item | What changed | Implication |
 |---|---|---|
-| #42 external benchmark | MemDev-Bench (release not located); no revisions elsewhere; code-graph effects are task-dependent | Add MemDev-Bench as a candidate behind VibeMemBench once data is found. Report harm alongside resolved rate. Enforce information isolation. |
+| #42 external benchmark | MemDev-Bench (release not located); no revisions elsewhere; code-graph effects are task-dependent; Hindsight's automatic per-repository memory and its `sdebench` (added 2026-12-10) | Add MemDev-Bench as a candidate behind VibeMemBench once data is found. Report harm alongside resolved rate. Enforce information isolation. Consider Hindsight as a generic-memory arm and `sdebench` as a second benchmark (proposed in the protocol, not adopted). |
 | #43 distractor experiment | Channel effect (2610.30571); absolute phrasing outranks replacements (2609.08258); pre-generation measurement (2610.10265); OpenViking Rules | Hold the delivery channel constant or make it a factor: MCP results arrive as tool output, below instruction files. Add a one-sentence precedence baseline. Balance phrasing strength. Score delivered context as well as answers. A judged-applicability arm is possible as a measured comparator, not as engine behaviour. |
 | #44 access-aware resolution | `cacheScope`; OpenViking per-user rules and move semantics; lineage gating | Add derivation gating (an assertion derived from restricted evidence is restricted) as a candidate behaviour. Nothing found solves the hidden-governing-rule case. |
 | #8 memory-worthiness | Rules drift while path facts stay fresh; vendors skip what is derivable; Mneme O1A | Draw real candidates from the 2611.29916 replication package and O1A after licence checks. Consider a criterion: an unenforced rule may record intent, not fact. |
@@ -391,6 +411,13 @@ supermemory, bedrock-agentcore, adr-kit; npm `@adrkit/cli`; arXiv 2603.27277,
 2611.04367, 2611.07286, 2611.13709, 2611.27112, 2611.29916 (depth as stated),
 and submission histories of 2602.08316, 2606.26511, 2607.26819, 2607.27250,
 2609.23570, 2609.31342.
+
+Read (2026-12-10): [vectorize-io/hindsight](https://github.com/vectorize-io/hindsight)
+`1c80461`;
+[vectorize-io/agent-memory-benchmark](https://github.com/vectorize-io/agent-memory-benchmark)
+`d0c47a0`;
+[vectorize-io/hindsight-datasets](https://github.com/vectorize-io/hindsight-datasets)
+`aec9bdd`. Depth as stated in the profile.
 
 Summary only: Copilot GA announcement (2026-10-28); Cursor Memories removal;
 Windsurf, Amp, Augment, Tabnine and Qodo descriptions; adr-kit, decision-cli

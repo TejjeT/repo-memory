@@ -87,6 +87,57 @@ filter, generated once and frozen before collection.
   It would separate representation from channel, at twice the cost. A later
   study, if `inject` and `tool` differ.
 
+## Candidate additions (not adopted)
+
+Proposed 2026-12-10 after profiling [Hindsight](../../open-source/hindsight.md),
+an open-source memory server whose coding-agent plugin builds a
+per-repository memory automatically from git history and past sessions. It is
+the strongest generic-memory competitor found for this study's question. Both
+items below need the maintainer's decision before the freeze; neither changes
+the arms above.
+
+**A. A `hindsight` arm on VibeMemBench.**
+
+- **Memory.** One Hindsight bank per target, built by retaining only that
+  target's earlier-issue trajectories (the same causality filter as the other
+  arms), then exported and hashed before collection. Hindsight's own
+  extraction model and version are pinned and recorded.
+- **Channel held constant.** The text Hindsight's recall returns for the
+  target's issue text, capped at the same token budget as `inject`, placed in
+  the same `<relevant_experiences>` block. `hindsight` − `inject` then compares
+  automatically extracted memory with verified experience at a fixed channel.
+- **Not the shipped plugin.** The plugin injects at session start and adds
+  page-reading tools. Testing it as shipped needs an agent it supports; if the
+  harness's agent is not one, record the plugin as untested rather than
+  approximating it.
+- **Contrasts (secondary):** `hindsight` − `base` and `hindsight` − `inject`,
+  with harm counted as for the other arms.
+- **Leakage.** The gold red-line scan applies to every recalled text; the bank
+  must not contain the target's own trajectory.
+- **Cost.** 222 more agent runs per model, plus Hindsight's write-time model
+  calls over the retained history, reported separately. Measure both in the
+  pilot (add 10 runs).
+
+**B. `sdebench` as a second, smaller benchmark.**
+
+- **What it is.** Vectorize's
+  [`hindsight-datasets/sdebench`](https://github.com/vectorize-io/hindsight-datasets)
+  at `aec9bdd`, MIT: 61 test-graded bug fixes in the `boltons` repository,
+  each hinging on a project decision recorded in a commit (28), a past chat
+  (27) or a chat later amended (6). The amended tasks are stale-rule cases,
+  where repo-memory's supersession has something to act on.
+- **Arms.** `base`; Hindsight's plugin as shipped (the vendor's own setup);
+  repo-memory, with each task's decision authored as Engineering Assertions
+  from the same commits and chats that Hindsight ingests, by someone who has
+  not seen the hidden tests. Record authoring time per task: it is the cost
+  repo-memory adds.
+- **Limits.** One repository, built and scored by the memory vendor, 52 of 61
+  tasks planted. The vendor reports success at ceiling for strong agents
+  (60–61 of 61 with or without memory), so a test-graded difference may need a
+  weaker agent or the `conversation` tasks. Their "corrections" measure was
+  not examined. At 61 tasks this is descriptive, not a decision at five
+  points.
+
 ## Leakage controls
 
 - The history folder for each repository **contains the target's own solved
@@ -171,6 +222,9 @@ extracted when this or #43 is funded, whichever comes first.
   carries the frozen verified experience. Reading the 1 MB targets file needs
   the Hugging Face file host `us.aws.cdn.hf.co` (blocked here) or a download
   elsewhere.
+- **Hindsight and `sdebench`** (see "Candidate additions"): adopt, defer or
+  drop each. Adopting A needs a server (PostgreSQL with pgvector, or the
+  local daemon) and a key for Hindsight's own model calls.
 - **MemDev-Bench** (555 tasks with relevance-annotated histories) would be a
   stronger benchmark for the harm question, but no data release was found on
   2026-12-04. Revisit if it appears.
