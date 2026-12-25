@@ -90,6 +90,11 @@ assesses what this and the earlier ties mean for papers and patents.
   (arXiv 2609.08258); instruction files outrank code because tool output
   ranks lower (arXiv 2610.30571); memory harms some otherwise solvable tasks
   (MemDev-Bench, arXiv 2610.27524).
+- [Hindsight profile](open-source/hindsight.md) (2026-12-10): an
+  open-source memory server whose coding-agent plugin builds per-repository
+  memory automatically from git history and sessions. Not an engine fit
+  (model-decided consolidation), but the strongest generic-memory baseline
+  found; proposed, not adopted, as a #42 arm.
 - [Access-aware resolution survey](access-aware-resolution/survey.md) (#44):
   the freshness versus non-interference trade-off is long established.
 - Protocols, none frozen and no model called:
