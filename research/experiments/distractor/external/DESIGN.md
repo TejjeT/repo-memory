@@ -74,8 +74,17 @@ The rules below are fixed before any held-out case is selected.
    A replacement link alone is never taken as proof that the old rule stopped
    applying.
 6. **Review.** Every case starts as `needs-independent-review`.
-   - A reviewer who did not build the case checks the answer against the
-     quotes, the scope, the provenance of each stale answer, and the review flags.
+   - **Blind AI review.** A separate AI agent answers every question from the
+     full source texts. It sees the question, the options and the document list,
+     never the expected answer, the stale answers, the notes or the builder's
+     reasoning. It also reports whether the question is ambiguous.
+   - **Human spot check.** A person checks every case where that answer differs
+     from the key or the agent calls it ambiguous, plus 10 agreed cases drawn
+     with `random.Random(20261201)`. The person checks the answer against the
+     quotes, the scope, the stale answers and the review flags.
+   - The builder and the reviewer are the same kind of model and can share a
+     mistake. Results must say "AI-reviewed, with a human spot check". A stronger
+     claim needs full human review.
    - On disagreement the case is fixed or excluded, and the exclusion is logged
      in `exclusions.jsonl` before the freeze.
 
@@ -153,7 +162,7 @@ a harness failure counts as `no-response`, and `score` also lists it separately.
 
 **Scoring path.** `build.py score --study DIR` reads `collect.py` receipts. The
 `score` command in `collect.py` serves the synthetic set only. A dry run of all
-48 construction rows through `collect.py prepare/run`, with a scripted worker
+64 construction rows through `collect.py prepare/run`, with a scripted worker
 and no model, reproduced every scripted outcome.
 
 ## Splits and freezing
@@ -168,8 +177,8 @@ debug the tooling and are never counted.
 - The pool and its order are computed from the committed index snapshot
   (`rfc-index.jsonl.gz`, taken 2026-12-28). The live index changes with every
   new RFC, and one added history reorders the whole draw.
-- Proposed seed: **20261201**. It is fixed by this design, and no order has
-  been drawn with it.
+- Proposed seed: **20261201**. It is fixed by this design. The order was
+  first drawn on 2026-12-28, to start Stage 1.
 - Candidates are taken strictly in order. Each one is either built and checked,
   or logged as an exclusion with a quote and a reason, so nothing is skipped
   unlogged.
@@ -333,7 +342,7 @@ costs $2 per million input tokens and $10 per million output tokens
 |---|---|---|---|---|---|
 | 0. Prototype, tooling, dry runs (done) | 0 | $0 | $0 | – | – |
 | Optional debug run: 16 construction cases × 4 arms, uncounted, only after the synthetic pilot's gates pass | 64 | $0.74 | $1.41 | $2 | – |
-| 1. Process 60 held-out candidates in seed order; independent review of every built case and of 10 random exclusions | 0 | $0 | $0 | – | ~25–45 h |
+| 1. Process 60 held-out candidates in seed order; blind AI review of every built case and of 10 random exclusions; human spot check | 0 | $0 | $0 | – | ~2.5 h, plus ~15 min per disagreement |
 | 2a. Counted run, n = 150 | 600 | $6.96 | $13.25 | $14 | 88–112 h total |
 | 2b. Counted run, n = 300 (if yield allows) | 1,200 | $13.92 | $26.50 | $27 | 175–225 h total |
 
@@ -357,7 +366,8 @@ costs $2 per million input tokens and $10 per million output tokens
 1. the synthetic pilot's gates pass;
 2. Stage 1 yield is at least 30% of processed candidates (about 160 or more
    eligible in the pool);
-3. reviewers agree on at least 90% of expected answers before reconciliation;
+3. the blind AI reviewer agrees with at least 90% of expected answers before
+   reconciliation, and the human spot check overturns none of the 10 agreed cases;
 4. building and reviewing take at most 60 minutes per eligible history on average.
 
 Stage 2 is then framed in advance: L4 − RM is the primary test, and L4P − RM and
@@ -367,19 +377,20 @@ accepted outcome.
 **Fallback:**
 - If yield is 15–30%, run about 75 histories as a descriptive check (half-width
   ±5–10 points) with no margin claims.
-- If reviewer agreement is below 80%, stop: the answer key is not reliable
+- If blind-review agreement is below 80%, stop: the answer key is not reliable
   enough.
 
 ## Decisions needed
 
 1. The decision rule, as drafted or edited.
-2. Stage 1: 60 candidates, seed 20261201, and who reviews.
-3. Where the held-out manifest is kept privately until the run.
+2. The human spot check for Stage 1 (60 candidates, seed 20261201): who does it.
+3. Where the held-out manifest is kept until the run. For now it is in the
+   project's private files, not in this repository.
 4. Optional: the 64-call debug run with a $2 cap.
 5. Later, after Stage 1: n and the cap for Stage 2, and whether L4S runs on every
    history or only on those where its delivery differs from RM's.
 
-Decided 2026-12-28: the `obsoleted-by` filter is added as arm L4S.
+Decided 2026-12-28: AI review with a human spot check for Stage 1; the `obsoleted-by` filter is added as arm L4S.
 
 ## Files and commands
 
