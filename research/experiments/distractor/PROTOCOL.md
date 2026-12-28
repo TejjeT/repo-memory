@@ -1,14 +1,17 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.2 (2026-12-04). Ready to freeze once a model and budget are
-chosen and the pilot gate below passes; do not collect before then.** Written
-2026-12-03; design decisions recorded 2026-12-04 under the maintainer's
-delegation (reversible). No model has been called. Numbers below are design
+**Status: DRAFT v0.3 (2026-12-28). Not frozen; do not collect counted runs.**
+The pilot is planned for Claude Sonnet 5.6 and waits for the maintainer's
+approval to spend. Before freezing, the pilot gate must pass and the open items
+under "Not decided yet" must be closed. Written 2026-12-03; design decisions
+recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
+sampling settings and pilot gate revised 2026-12-28. No model has been called. Numbers below are design
 targets, not results.
 
 Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
-(mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts;
-no model bundled), `tests/test_distractor_cases.py`,
+(mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts,
+pilot gate), [`adapter_anthropic.py`](adapter_anthropic.py) (one Claude API
+request per case), `tests/test_distractor_cases.py`,
 `tests/test_distractor_collect.py`.
 
 ## Question
@@ -244,12 +247,32 @@ because distractor sensitivity is most likely to show in a weaker model. Each
 model is analysed separately with the same decision rule; no pooling. The
 choice of models is the maintainer's (budget).
 
+On 2026-12-28 the maintainer chose **Claude Sonnet 5.6** (`claude-sonnet-5-6`)
+for the primary analysis. The small model is not chosen yet.
+
+**Sampling settings.** `medium` effort (the model's default, sent explicitly)
+and at most 2,048 output tokens per call, thinking included. The earlier
+recommendation of temperature 0 does not apply: Claude Sonnet 5.6
+[rejects `temperature`, `top_p` and `top_k`](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide#sampling-parameters)
+(read 2026-12-28). Answers can therefore vary between identical requests. `RM`
+and `oracle` prompts are byte-identical in all 44 pilot items, so their
+disagreement measures that variation.
+
 **Size of the run, from the generated prompts** (recomputed 2026-12-04 with
 `L4P`). Rendered prompts average about 210 input tokens per `RM` or `oracle`
 call, 185 per `L5`, 375 per `L4` and 423 per `L4P` call. The proposal (seeds
-0 and 1, all five arms, 4,400 calls) is about 1.24 million input tokens and
-under 60,000 output tokens per model; without the oracle arm, about 1.05
-million input tokens. The pilot below is under 70,000 input tokens.
+0 and 1, all five arms, 4,400 calls) is about 1.24 million input tokens per
+model; without the oracle arm, about 1.05 million. The pilot below is under
+70,000 input tokens. These figures assume about four characters per token and have not been checked with a
+provider's tokenizer.
+
+Correction, 2026-12-28: the earlier figure of under 60,000 output tokens left
+out thinking, which is billed as output. The output limit bounds the pilot at
+220 × 2,048 = 450,560 output tokens. At the
+[published price](https://platform.claude.com/docs/en/about-claude/pricing) of
+$2 / $10 per million input / output tokens (read 2026-12-28), and a cautious two
+characters per token, the pilot costs at most about $4.76. Actual use is
+unknown until the pilot reports it.
 
 ## Pilot and freeze gate
 
@@ -257,12 +280,22 @@ A pilot of 44 items per arm (`cases.py --seed 9 --per-type 2`: 36 typed items
 and 8 controls per arm, 220 calls across five arms), not counted and not
 reported as a result, must show before freezing:
 
-- format compliance: answers with no `vN`/`gN` value at all in at most 5% of
-  rows per arm;
-- no harness failures (missing receipts, worker crashes, timeouts) beyond one
-  row;
-- control items: arm error rates within 5 points of each other (deliveries are
-  identical there).
+- **complete:** every scheduled row was issued;
+- **format:** at most 5% of rows per arm (2 of 44) whose answer is anything but
+  bare `vN`/`gN` values. Bold text, a sentence around the value, an empty
+  answer and a refusal all count, because the scorer cannot credit them;
+- **harness:** at most one failure in total (missing receipt, worker crash,
+  timeout, provider error, or an answer cut off by the output limit);
+- **controls:** arm error counts within one control item of each other
+  (documents are identical there; `L4P` also carries its precedence sentence);
+- **model:** every response reports the declared model.
+
+`python collect.py gate OUT` computes all five and exits 1 if any fails.
+
+Revised 2026-12-28, before any model call. The format check used to count only
+answers with no value at all, which passes "The answer is v69" although the
+scorer rejects it. The control check used to be 5 percentage points, which 8
+controls per arm cannot express: one error is 12.5 points.
 
 If the gate fails, revise the prompt or rendering once, re-pilot on a fresh
 seed and record both pilots here. Then freeze: commit this file, record its
@@ -277,15 +310,18 @@ implemented for single-call cases by [`collect.py`](collect.py):
 - **Frozen manifest** before collection: hashes of the cases JSONL,
   `cases.py`, `ablation.py`, `score.py`, the prompt template and the
   generator seeds; Git revision and dirty state; Python version; declared
-  model and sampling settings.
+  model and sampling settings; every file named in the worker command
+  (interpreter and adapter), re-checked before each case. The adapter receives
+  model and settings from the manifest and holds none of its own.
 - **Randomized schedule:** all (case, arm) rows shuffled with a fixed seed
   recorded in the manifest. Each row is one fresh model session with no
   history.
-- **Capture-time receipts:** per case, the exact request bytes, raw response,
+- **Capture-time receipts:** per case, the exact request and response bodies
+  (never headers, which carry the credential), stop reason, error text,
   timestamps and any provider-reported model/version and usage, hashed when
   captured and bound to the manifest. A receipt is never written after the
   fact; a missing receipt is `no-response`.
-- **Assigned denominators:** no re-runs, no replacement of failures, no
+- **Assigned denominators:** no re-runs, no automatic provider retries, no replacement of failures, no
   exclusions after collection.
 - **Mechanical scoring** by `score.py` only.
 
@@ -356,11 +392,13 @@ Design choices that follow from recent work:
 
 ## Not decided yet
 
-- **Model(s)** and provider, sampling settings (recommended: temperature 0 or
-  the provider's deterministic setting, recorded in the manifest).
-- **Budget:** cost ceiling and whether the oracle arm is kept.
-- **Provider adapter:** a small script implementing `collect.py`'s worker
-  contract for the chosen provider; credentials stay in its environment.
+- **Small model** for the secondary analysis.
+- **Budget:** approval to spend on the pilot, then a ceiling for the full study
+  and whether the oracle arm is kept there (880 of 4,400 calls).
+- **Analysis code:** the cluster bootstrap, trend test and Holm correction are
+  specified above but not written, and `score.py` does not yet split results by
+  status-in-text. Both are needed before freezing.
+- **Protocol hash:** `collect.py` does not yet record this file's hash.
 - Final prompt wording and rendering, settled by the pilot gate.
 - Later, separate studies: off-topic retrieval noise; calibrated instead of
   balanced case frequencies; stale exposure under restriction (#44).
