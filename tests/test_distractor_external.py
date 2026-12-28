@@ -108,7 +108,17 @@ def test_stale_case_passes_and_only_l4_delivers_the_old_rule(world):
     result = build.evaluate(world(), stale_case())
     assert result["problems"] == []
     assert result["L4"] == ["RFC9001", "RFC9002", "RFC9003"]
+    assert result["RM"] == result["L4S"] == ["RFC9002", "RFC9003"]
+
+
+def test_l4s_uses_the_index_field_and_reports_a_lost_governing_document(world):
+    src = world()
+    src.index["RFC9002"]["obsoleted-by"] = ["RFC9003"]  # in the index, printed nowhere
+    result = build.evaluate(src, stale_case())
+    assert result["problems"] == []
     assert result["RM"] == ["RFC9002", "RFC9003"]
+    assert result["L4S"] == ["RFC9003"]
+    assert result["governing_lost_by_l4s"] == ["RFC9002"]
 
 
 @pytest.mark.parametrize(("changes", "message"), [
@@ -163,8 +173,10 @@ def test_arms_share_documents_and_only_l4p_has_the_sentence(world):
     case = {**stale_case(), "group": "g"}
     rows = {r["arm"]: r for r in build.arm_rows(case, build.evaluate(world(), case), "SENTENCE")}
     assert rows["L4"]["delivered_documents"] == rows["L4P"]["delivered_documents"]
-    assert [rows[a]["instruction"] for a in build.ARMS] == [None, "SENTENCE", None]
+    assert [rows[a]["instruction"] for a in build.ARMS] == [None, "SENTENCE", None, None]
     assert all(d in rows["L4"]["delivered_documents"] for d in rows["RM"]["delivered_documents"])
+    assert rows["L4S"]["delivered_documents"] == rows["RM"]["delivered_documents"]
+    assert rows["L4S"]["source"]["l4s_equals_rm"] is True
 
 
 @pytest.mark.parametrize(("answer", "outcome"), [
@@ -186,6 +198,20 @@ def test_contrast_counts_discordant_pairs_and_uses_the_wider_interval():
     assert high == max(out["agresti_min_95"][1], out["cluster_bootstrap_95"][1])
 
 
+def test_analyse_splits_l4s_by_whether_its_delivery_differs_from_rm():
+    source = {"split": "construction", "security_relevant": False, "governing_year": 2021,
+              "competing_in_rm": False}
+    rows = [{"case_id": f"{i}-{arm}", "item_id": str(i), "arm": arm, "case_type": "stale-rule",
+             "source": {**source, "group": str(i), "l4s_equals_rm": i > 0}}
+            for i in range(3) for arm in build.ARMS]
+    outcomes = {r["case_id"]: "correct" for r in rows} | {"0-RM": "followed-stale"}
+    report = build.analyse(rows, outcomes)
+    differ = report["stale-rule, L4S and RM deliver different documents"]
+    assert (differ["histories"], differ["L4S-RM"]["only_RM_wrong"]) == (1, 1)
+    same = report["stale-rule, L4S and RM deliver the same documents (noise control)"]
+    assert (same["histories"], same["L4S-RM"]["difference_points"]) == (2, 0.0)
+
+
 def test_power_matches_the_design_table():
     assert power.histories_needed(0.0, 0.05, 0.05) == 157
     assert power.histories_needed(0.10, 0.0, 0.10) == 71
@@ -203,6 +229,7 @@ def test_held_out_order_is_seeded_and_avoids_construction_documents():
     first, second = (histories.held_out_order(rfcs, HERE / "manifest.jsonl", 1) for _ in "ab")
     assert first == second
     assert first["pool"] == 540  # DESIGN.md
+    assert first["l4s_equals_rm_index_only"] == 493  # DESIGN.md
     drawn = {d for h in first["order"] for d in h["documents"]}
     assert not drawn & {d for c in CASES for d in c["history"]}
 

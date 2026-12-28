@@ -77,6 +77,11 @@ def rfc_histories(index: Path) -> dict:
         unmarked_old = [o for o in olds if docs[o]["status"] in NORMATIVE]
         in_force_old = [o for o in olds if docs[o]["status"] != "HISTORIC"]
         hood = set(part).union(*(docs[d][t] for d in part for t in RELATIONS))
+        # Index-only estimate, before any topic filter: does dropping documents
+        # marked obsoleted-by (arm L4S) leave what following the delivered
+        # documents' own ``obsoletes`` links leaves (arm RM)?
+        delivered = {d for d in hood & published if docs[d]["status"] != "HISTORIC"}
+        named = set().union(*(docs[d]["obsoletes"] for d in delivered))
         kept.append({
             "documents": sorted(part, key=lambda d: int(d[3:])),
             "neighbourhood": sorted(hood & published, key=lambda d: int(d[3:])),
@@ -85,6 +90,8 @@ def rfc_histories(index: Path) -> dict:
             "normative_head": bool(normative_heads),
             "unmarked_normative_predecessors": unmarked_old,
             "unmarked_predecessors": in_force_old,
+            "l4s_equals_rm_index_only": (
+                {d for d in delivered if not docs[d]["obsoleted-by"]} == delivered - named),
             "ietf_stream": all(docs[d]["stream"] == "IETF" for d in part),
         })
     eligible = [h for h in kept if h["normative_head"] and h["unmarked_normative_predecessors"]]
@@ -131,6 +138,7 @@ def held_out_order(rfcs: dict, manifest: Path, seed: int) -> dict:
     random.Random(seed).shuffle(pool)
     return {"seed": seed, "construction_neighbourhood_documents": len(construction),
             "pool": len(pool),
+            "l4s_equals_rm_index_only": sum(h["l4s_equals_rm_index_only"] for h in pool),
             "order": [{"heads": h["heads"], "documents": h["documents"],
                        "head_years": h["head_years"]} for h in pool]}
 

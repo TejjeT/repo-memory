@@ -1,7 +1,7 @@
 """Sample size, interval width and cost for the #43 external evaluation. No model calls.
 
-    python power.py [--input-tokens 800] [--output-tokens 1000] [--max-tokens 4000]
-                    [--price-input 4] [--price-output 20]
+    python power.py [--input-tokens 800] [--output-tokens 1000] [--max-tokens 2048]
+                    [--price-input 2] [--price-output 10]
 
 Outcomes are paired and binary, one question per rule history unless stated.
 For a true difference D (error rate of one arm minus RM) and a discordance rate
@@ -45,9 +45,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--input-tokens", type=int, default=800)
     parser.add_argument("--output-tokens", type=int, default=1000)
-    parser.add_argument("--max-tokens", type=int, default=4000)
-    parser.add_argument("--price-input", type=float, default=4.0, help="USD per million")
-    parser.add_argument("--price-output", type=float, default=20.0, help="USD per million")
+    parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument("--price-input", type=float, default=2.0, help="USD per million")
+    parser.add_argument("--price-output", type=float, default=10.0, help="USD per million")
     args = parser.parse_args()
     out = []
 
@@ -80,13 +80,13 @@ def main() -> None:
     per_call = (args.input_tokens * args.price_input
                 + args.output_tokens * args.price_output) / 1e6
     worst = (args.input_tokens * args.price_input + args.max_tokens * args.price_output) / 1e6
-    lines = [f"**Calls and cost, three arms, one question per history** "
+    lines = [f"**Calls and cost, four arms, one question per history** "
              f"(per call: ${per_call:.4f} expected at {args.output_tokens:,} output tokens, "
              f"${worst:.4f} if every call reaches {args.max_tokens:,})", "",
              "| histories | calls | expected USD | worst-case USD | person-hours (build 20-30 min "
              "+ review 15 min) |", "|---|---|---|---|---|"]
     for n in (16, 60, 100, 150, 200, 300):
-        calls = 3 * n
+        calls = 4 * n
         lines.append(f"| {n} | {calls:,} | {calls * per_call:,.2f} | {calls * worst:,.2f} | "
                      f"{n * 35 / 60:.0f}-{n * 45 / 60:.0f} |")
     out.append("\n".join(lines) + "\n")

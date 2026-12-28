@@ -7,7 +7,8 @@ the synthetic pilot and still pending) and a budget.
 The 220-call synthetic pilot is unchanged and separate: it checks the harness.
 This set asks whether the synthetic finding transfers to real rule histories.
 When a replaced rule is delivered next to its replacement, does it cause errors
-(L4 − RM)? Does one precedence sentence remove them (L4P − RM)? Expected
+(L4 − RM)? Does one precedence sentence remove them (L4P − RM)? Does a plain
+"drop documents marked as replaced" filter do as well (L4S − RM)? Expected
 answers come from the quoted source text. repo-memory's output is used for
 the RM delivery only.
 
@@ -58,8 +59,8 @@ The rules below are fixed before any held-out case is selected.
    - `build.py` parses these lines, and the date, from the document itself.
      The RFC index can disagree: RFC 7158 prints `Obsoletes: 4627` and March
      2013, while the index has no such link and says March 2014.
-   - The index's `obsoleted-by` is used to find histories. No arm sees it and
-     the engine does not receive it. See "What L4 leaves out" below.
+   - The index's `obsoleted-by` is used to find histories. Only arm
+     L4S filters on it; no prompt prints it and the engine does not receive it.
 4. **Excerpts.** `check` re-derives each excerpt from an anchor in the pinned
    text. Governing and competing quotes must appear verbatim in the delivered
    excerpt. Section labels carry line numbers.
@@ -80,12 +81,14 @@ The rules below are fixed before any held-out case is selected.
 
 ## Arms
 
-These three arms run on identical cases; no new arms are added.
+These four arms run on identical cases. L4S was added on 2026-12-28, before any
+model was called.
 
 | Arm | Delivered documents | Instruction |
 |---|---|---|
 | L4 | the corpus, filtered to `approved` and active at the as-of date (access and scope filters pass everything here) | none |
 | L4P | the same documents as L4 | `cases.PRECEDENCE`, verbatim |
+| L4S | L4 minus every document its source lists as replaced: index `obsoleted-by` for RFCs, header `Superseded-By:` for PEPs | none |
 | RM | `resolve_assertions` over the same corpus at the as-of date | none |
 
 **Held constant across arms:**
@@ -93,7 +96,7 @@ These three arms run on identical cases; no new arms are added.
 - `collect.PROMPT`;
 - the question, with the as-of date and options;
 - the delivery channel (one user message through the `collect.py` worker);
-- document order (one seeded order per case; RM keeps L4's relative order);
+- document order (one seeded order per case; L4S and RM keep L4's relative order);
 - option order (seeded per case, never chosen by the builder);
 - the bytes of every delivered document, text and metadata. `render` refuses
   any difference, any field name from the answer key, and any case ID.
@@ -101,14 +104,34 @@ These three arms run on identical cases; no new arms are added.
 **Fairness notes:**
 - Each arm sees the replacement headers the engine uses. The arms differ only
   in which documents are delivered and in the one sentence.
-- **What L4 leaves out.** The RFC index marks replaced RFCs `obsoleted-by`. A
-  filter on that field would remove most stale RFCs without an engine. L4
-  does not use it, because the documents do not print it. L4 − RM therefore
-  measures following replacement links against a filter that ignores them, not
-  against the best filter available for this corpus. Whether to add that
-  filter as an arm is open (see Decisions needed).
+- **L4 is a weak baseline here; L4S is the strong one.** The RFC index marks
+  replaced RFCs `obsoleted-by`. L4 ignores that field, because the documents do
+  not print it. L4 − RM therefore measures following replacement links against
+  a filter that ignores them. L4S uses the field, with no engine.
+- **L4S has information the engine lacks.** The field comes from the index; the
+  engine gets printed headers only. That is deliberate: L4S asks what the
+  publisher's own status metadata achieves.
+- **Case selection favours the engine over L4S.** `check` requires RM to keep
+  every governing document and, for `stale-rule`, to remove a competing one. A
+  history where only L4S removes the stale rule is not eligible. If L4S drops a
+  governing document, the case stays and `check` reports it
+  (`governing_lost_by_l4s`; none today).
 - The sentence's exception clause is inert here, because no external case has
   an approved exception. It is used unchanged.
+
+**L4S and RM mostly deliver the same documents.** This needs no model call:
+- Construction cases: identical in 15 of 16. They differ in R05, where L4S also
+  drops RFC 1738 (see the dataset card).
+- Held-out pool: identical in 493 of 540 (91%). This is an estimate from the
+  index alone, before topic filtering and case selection (`histories.py`,
+  `l4s_equals_rm_index_only`).
+
+Where the documents are the same, so are the prompts, and L4S − RM there can only
+measure run-to-run noise. At about 9%, a 150-history run would hold roughly 13
+histories that can tell the two apart, and a 300-history run about 26. So the
+delivery agreement rate is the main L4S result, and on this corpus it says the
+engine adds little over the status field. It says nothing about corpora that
+lack such a field, or about overrides and exceptions, which RFCs do not have.
 
 ## Scoring (frozen with the case selection)
 
@@ -172,6 +195,9 @@ only its hash is committed. It is published with the results.
 - **Primary:** L4 − RM error rate on held-out `stale-rule` histories, paired by
   history.
 - **Pre-registered second contrast:** L4P − RM.
+- **Pre-registered third contrast:** L4S − RM, reported next to the delivery
+  agreement rate and split by whether the two deliveries differ. Histories with
+  identical deliveries serve as a noise control.
 - **Interval.** `score` reports two intervals:
   - a cluster bootstrap over groups (percentile, 10,000 resamples, seed 43);
   - the Agresti–Min paired interval.
@@ -191,6 +217,9 @@ unchanged). Δ is the arm's error rate minus RM's, in percentage points.
   tested conditions, even if (a) holds. Beyond tolerance means favour the
   engine. Anything else is inconclusive.
 - **L4 − RM:** reported as findings only.
+- **L4S − RM:** reported as findings only. "Within tolerance" is not evidence of
+  equal quality when most prompts are identical, so the agreement rate is always
+  quoted with it.
 - **+1 to +4 points.** Example wording: "L4P is measurably worse than RM by
   3 points (95% CI 1.2 to 4.6), inside the 5-point tolerance." Each arm's error
   rate and counts always come with it. If the interval crosses +5, the result
@@ -291,21 +320,24 @@ set stays at one question per history.
 
 ## Stages and budget
 
-**Prices.** The model proposed for the synthetic pilot costs $4 per million
-input tokens and $20 per million output tokens.
-- Expected: about $0.023 per call, assuming ~800 input and ~1,000 output
+**Prices.** The model now planned for the synthetic pilot, Claude Sonnet 5.6,
+costs $2 per million input tokens and $10 per million output tokens
+([pricing](https://platform.claude.com/docs/en/about-claude/pricing), read
+2026-12-28).
+- Expected: about $0.012 per call, assuming ~800 input and ~1,000 output
   tokens (output is unmeasured; the synthetic pilot measures it).
-- Worst case: $0.083 per call, if every call reaches `max_tokens` 4,000.
+- Worst case: $0.022 per call, if every call reaches the planned `max_tokens` of
+  2,048.
 
 | Stage | Calls | Expected | Worst case | Proposed cap | People |
 |---|---|---|---|---|---|
 | 0. Prototype, tooling, dry runs (done) | 0 | $0 | $0 | – | – |
-| Optional debug run: 16 construction cases × 3 arms, uncounted, only after the synthetic pilot's gates pass | 48 | $1.11 | $3.99 | $5 | – |
+| Optional debug run: 16 construction cases × 4 arms, uncounted, only after the synthetic pilot's gates pass | 64 | $0.74 | $1.41 | $2 | – |
 | 1. Process 60 held-out candidates in seed order; independent review of every built case and of 10 random exclusions | 0 | $0 | $0 | – | ~25–45 h |
-| 2a. Counted run, n = 150 | 450 | $10.44 | $37.44 | $40 | 88–112 h total |
-| 2b. Counted run, n = 300 (if yield allows) | 900 | $20.88 | $74.88 | $80 | 175–225 h total |
+| 2a. Counted run, n = 150 | 600 | $6.96 | $13.25 | $14 | 88–112 h total |
+| 2b. Counted run, n = 300 (if yield allows) | 1,200 | $13.92 | $26.50 | $27 | 175–225 h total |
 
-- The proposed caps for the counted runs equal the worst case, so a cap cannot
+- The proposed caps are the worst case rounded up, so a cap cannot
   cut a counted run short.
 - People are the binding cost: about 35–45 minutes per history to build and
   review.
@@ -328,8 +360,8 @@ input tokens and $20 per million output tokens.
 3. reviewers agree on at least 90% of expected answers before reconciliation;
 4. building and reviewing take at most 60 minutes per eligible history on average.
 
-Stage 2 is then framed in advance: L4 − RM is the primary test, and L4P − RM is
-reported as an estimate with its interval. "Inconclusive at 5 points" is an
+Stage 2 is then framed in advance: L4 − RM is the primary test, and L4P − RM and
+L4S − RM are reported as estimates with their intervals. "Inconclusive at 5 points" is an
 accepted outcome.
 
 **Fallback:**
@@ -343,10 +375,11 @@ accepted outcome.
 1. The decision rule, as drafted or edited.
 2. Stage 1: 60 candidates, seed 20261201, and who reviews.
 3. Where the held-out manifest is kept privately until the run.
-4. Optional: the 48-call debug run with a $5 cap.
-5. Whether to add a filter that uses the index's `obsoleted-by` as an arm, or
-   keep the three arms and report the limit stated under Fairness notes.
-6. Later, after Stage 1: n and the cap for Stage 2.
+4. Optional: the 64-call debug run with a $2 cap.
+5. Later, after Stage 1: n and the cap for Stage 2, and whether L4S runs on every
+   history or only on those where its delivery differs from RM's.
+
+Decided 2026-12-28: the `obsoleted-by` filter is added as arm L4S.
 
 ## Files and commands
 

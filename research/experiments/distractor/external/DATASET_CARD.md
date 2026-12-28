@@ -54,7 +54,9 @@ All case IDs carry the prefix `EXT-`.
 - **Deliveries:**
   - L4 delivers 2–6 documents.
   - In `stale-rule` cases, RM removes 1–3 of them.
-  - In `complement` and `scoped` cases, the two deliveries are identical.
+  - In `complement` and `scoped` cases, the L4 and RM deliveries are identical.
+  - L4S (L4 without documents marked as replaced) delivers the same documents as
+    RM in 15 cases. In R05 it also drops RFC 1738.
 - **Options:** two per case (R04 has three). Except in C01, every option
   other than the expected answer is a listed wrong answer, so `other-option`
   can occur only there.
@@ -136,8 +138,9 @@ a single session from the source texts, following the rules in DESIGN.md.
   - the options;
   - the delivery condition for each category;
   - that the governing documents reach RM.
-- `render` produced 48 rows: every delivered document is byte-identical across
-  arms, L4P is L4 plus the one sentence, no answer key or case ID appears in a
+- `render` produced 64 rows: every delivered document is byte-identical across
+  arms, L4P is L4 plus the one sentence, L4S and RM
+  keep L4's order, no answer key or case ID appears in a
   prompt, and option order is seeded.
 - A scoring dry run with a scripted worker and no model reproduced every
   scripted outcome.

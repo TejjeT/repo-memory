@@ -23,8 +23,8 @@ engine produces the RM delivery only, from relations each document prints in
 its own header (RFC ``Obsoletes:``; PEP ``Replaces:`` / ``Superseded-By:``),
 and every arm is shown those same headers.
 
-``render`` writes collect.py-compatible ``cases.jsonl`` for the arms L4, L4P
-and RM, using collect.py's own prompt template. It never overwrites.
+``render`` writes collect.py-compatible ``cases.jsonl`` for the arms L4, L4P,
+L4S and RM, using collect.py's own prompt template. It never overwrites.
 
 ``score`` reads a collect.py study directory (cases.jsonl and receipts) and
 applies the frozen scorer below. It reports estimates and intervals only; the
@@ -52,7 +52,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from repo_memory.models import EngineeringAssertion, Provenance, Scope  # noqa: E402
 from repo_memory.policy import ResolutionContext, resolve_assertions  # noqa: E402
 
-ARMS = ("L4", "L4P", "RM")
+# L4S is L4 without any document its source lists as replaced (no engine).
+ARMS = ("L4", "L4P", "L4S", "RM")
 CATEGORIES = {"stale-rule", "complement", "scoped"}
 RELATIONS = ("obsoletes", "obsoleted-by", "updates", "updated-by")
 REVIEW_STATUSES = {"needs-independent-review", "reviewed"}
@@ -386,6 +387,7 @@ def evaluate(src: Sources, case: dict) -> dict:
     l4 = sorted(a.id[3:] for a in store if a.status == "approved" and a.active_at(as_of))
     resolved = resolve_assertions(store, ResolutionContext(scope=scope, when=as_of))
     rm = sorted(a.id[3:] for a in resolved.active)
+    l4s = [d for d in l4 if not src.relations(d)["obsoleted-by"]]
     gov = {ev["doc"] for ev in case.get("governing", [])}
     comp = {ev["doc"] for ev in case.get("competing", [])}
     need(set(rm) <= set(l4), "RM delivers a document L4 does not")
@@ -410,6 +412,7 @@ def evaluate(src: Sources, case: dict) -> dict:
     return {
         "case_id": cid, "problems": problems, "neighbourhood": sorted(hood),
         "screened_out": sorted(hood - eligible), "corpus": sorted(metas), "L4": l4, "RM": rm,
+        "L4S": l4s, "governing_lost_by_l4s": sorted(gov - set(l4s)),
         "residual_in_rm": sorted(set(rm) - gov), "discriminating": discriminating,
         "competing_in_rm": sorted(comp & set(rm)),
         "governing_year": max((metas[d]["created"].year for d in gov if d in metas), default=None),
@@ -444,7 +447,7 @@ def arm_rows(case: dict, result: dict, precedence: str) -> list[dict]:
         options)
     rows = []
     for arm in ARMS:
-        ids = set(result["RM"] if arm == "RM" else result["L4"])
+        ids = set(result["L4" if arm == "L4P" else arm])
         docs = [render_document(result["metas"][d],
                                 [(f"{lbl} (lines {a}-{b})", t)
                                  for lbl, t, a, b in result["sections"][d]])
@@ -462,6 +465,7 @@ def arm_rows(case: dict, result: dict, precedence: str) -> list[dict]:
                        "split": case["split"], "family": case["family"],
                        "security_relevant": case["security_relevant"],
                        "competing_in_rm": bool(result["competing_in_rm"]),
+                       "l4s_equals_rm": result["L4S"] == result["RM"],
                        "governing_year": result["governing_year"]},
         })
     return rows
@@ -566,6 +570,10 @@ def analyse(rows: list[dict], outcomes: dict[str, str]) -> dict:
             i for i in stale if (i["governing_year"] or 0) < 2020],
         "stale-rule, a competing document stays in RM": [i for i in stale if i["competing_in_rm"]],
         "stale-rule, no competing document in RM": [i for i in stale if not i["competing_in_rm"]],
+        "stale-rule, L4S and RM deliver different documents": [
+            i for i in stale if not i["l4s_equals_rm"]],
+        "stale-rule, L4S and RM deliver the same documents (noise control)": [
+            i for i in stale if i["l4s_equals_rm"]],
         "complement": [i for i in items.values() if i["type"] == "complement"],
         "scoped": [i for i in items.values() if i["type"] == "scoped"],
     }
@@ -580,6 +588,7 @@ def analyse(rows: list[dict], outcomes: dict[str, str]) -> dict:
                                   for arm in ARMS} if chosen else {},
             "L4-RM": contrast(chosen, "L4", "RM"),
             "L4P-RM": contrast(chosen, "L4P", "RM"),
+            "L4S-RM": contrast(chosen, "L4S", "RM"),
         }
     return report
 
@@ -674,8 +683,10 @@ def main() -> None:
         "groups": len(set(group_of.values())),
         "by_category": {k: sum(c["category"] == k for c in cases) for k in sorted(CATEGORIES)},
         "by_corpus": {k: sum(c["history"][0].startswith(k) for c in cases) for k in ("RFC", "PEP")},
+        "l4s_equals_rm": sum(r["L4S"] == r["RM"] for r in results),
         "cases_detail": {r["case_id"]: {
-            "group": group_of[r["case_id"]], "L4": r["L4"], "RM": r["RM"],
+            "group": group_of[r["case_id"]], "L4": r["L4"], "L4S": r["L4S"], "RM": r["RM"],
+            "governing_lost_by_l4s": r["governing_lost_by_l4s"],
             "discriminating": r["discriminating"], "residual_in_rm": r["residual_in_rm"],
             "screened_out": r["screened_out"], "engine_conflicts": r["conflicts"]}
             for r in results},
@@ -704,13 +715,13 @@ def main() -> None:
             if arm["L4P"]["delivered_documents"] != arm["L4"]["delivered_documents"]:
                 sys.exit(f"{item}: L4P documents differ from L4")
             l4 = {d["id"]: d for d in arm["L4"]["delivered_documents"]}
-            for doc in arm["RM"]["delivered_documents"]:
-                if l4.get(doc["id"]) != doc:  # text and metadata
-                    sys.exit(f"{item}: RM document {doc['id']} differs from L4's copy")
-            l4_order = [d["id"] for d in arm["L4"]["delivered_documents"]]
-            rm_order = [d["id"] for d in arm["RM"]["delivered_documents"]]
-            if [d for d in l4_order if d in rm_order] != rm_order:
-                sys.exit(f"{item}: RM document order differs from L4's")
+            for name in ("L4S", "RM"):
+                order = [d["id"] for d in arm[name]["delivered_documents"]]
+                for doc in arm[name]["delivered_documents"]:
+                    if l4.get(doc["id"]) != doc:  # text and metadata
+                        sys.exit(f"{item}: {name} document {doc['id']} differs from L4's copy")
+                if [d for d in l4 if d in order] != order:
+                    sys.exit(f"{item}: {name} document order differs from L4's")
         args.out.mkdir(parents=True, exist_ok=False)
         with (args.out / "cases.jsonl").open("w", encoding="utf-8") as stream:
             for row in rows:
