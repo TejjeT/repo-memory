@@ -4,7 +4,9 @@ Observed: 2026-12-10. Source: public repository
 [vectorize-io/hindsight](https://github.com/vectorize-io/hindsight) at commit
 `1c80461` (2026-12-09); API package 1.3.1, coding-agents plugin 0.9.1. MIT
 licence, "Copyright (c) 2025 Vectorize AI, Inc." The README says the company
-is now Hindsight AI (hindsight.ai); the repository and licence are unchanged.
+is now Hindsight AI (hindsight.ai) and the project, still MIT, is "now at
+[github.com/hindsightai](https://github.com/hindsightai)"; the
+`vectorize-io` address still served this commit on 2026-12-28.
 Benchmark material from
 [vectorize-io/agent-memory-benchmark](https://github.com/vectorize-io/agent-memory-benchmark)
 at `d0c47a0` (2026-12-07) and
