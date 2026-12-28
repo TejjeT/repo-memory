@@ -351,6 +351,25 @@ costs $2 per million input tokens and $10 per million output tokens
 - People are the binding cost: about 35–45 minutes per history to build and
   review.
 
+## Stage 1 result so far (2026-12-28)
+
+The human spot check is still open, so the Stage 2 gates are not yet met.
+
+- **Yield:** 49 of the 60 candidates became cases (82%). 11 were excluded: 8 with
+  no usable conflict, 2 with an ambiguous old rule, 1 where the newer RFC prints no
+  `Obsoletes` line. All 49 cases are RFC stale-rule cases and pass `check`.
+- **Blind AI review:** the reviewer chose the expected answer on 49 of 49 questions
+  in the first round. A second, separate reviewer did the same on 3 of 3 questions
+  written or changed after it. Agreement this high also fits two copies of one kind of model
+  sharing a view; it is not proof that the key is right.
+- **What the review changed:** two cases were withdrawn because the old text
+  contradicts itself. Two first-round exclusions were wrong and became cases. One of
+  those came from a parser fault (`Obsoletes: RFC-948` was not read), now fixed.
+- **L4S and RM** deliver the same documents in 47 of the 49 cases. This confirms the
+  index-only estimate: L4S − RM has almost nothing to measure on this corpus.
+- **Strength of the old rule:** 11 of the 49 differ only in the requirement level
+  (such as SHOULD to MUST).
+
 ## Go / no-go
 
 **Recommendation: conditional go.**

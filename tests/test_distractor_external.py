@@ -169,6 +169,13 @@ def test_printed_header_wins_over_the_index():
         "updates": ["RFC3864"], "date": ("June", 2022)}
 
 
+def test_printed_header_reads_a_hyphenated_rfc_number():
+    lines = ["Request for Comments:  1042                                  J. Reynolds",
+             "Obsoletes: RFC-948                                         February 1988", ""]
+    assert build.printed_header(lines) == {
+        "obsoletes": ["RFC948"], "updates": [], "date": ("February", 1988)}
+
+
 def test_arms_share_documents_and_only_l4p_has_the_sentence(world):
     case = {**stale_case(), "group": "g"}
     rows = {r["arm"]: r for r in build.arm_rows(case, build.evaluate(world(), case), "SENTENCE")}

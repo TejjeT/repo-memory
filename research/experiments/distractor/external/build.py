@@ -121,7 +121,7 @@ def printed_header(lines: list[str]) -> dict:
         if label:
             field = label.group(1).lower()
         left = re.split(r"\s{3,}", line[label.end():].strip() if label else line.strip())[0]
-        if field in ("obsoletes", "updates") and re.match(r"^(RFCs? ?)?\d", left):
+        if field in ("obsoletes", "updates") and re.match(r"^(RFCs?[ -]?)?\d", left):
             out[field] += [f"RFC{int(n)}" for n in re.findall(r"\d+", left)]
         date = re.search(rf"({'|'.join(MONTHS)}) (?:\d+, )?(\d{{4}})$", line.rstrip())
         if date:
