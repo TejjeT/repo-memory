@@ -1,7 +1,8 @@
 # External benchmark study: protocol (issue #42)
 
-**Status: DRAFT v0.1 (2026-12-04); not frozen; do not collect.** No model has
-been called. Written by an AI assistant under the maintainer's delegation;
+**Status: DRAFT v0.2 (2026-12-28); not frozen; do not collect.** No model has
+been called. v0.2 records what the released data and harness contain; see
+[Release check](#release-check-2026-12-28). Written by an AI assistant under the maintainer's delegation;
 every design choice below is open to change before freezing. Numbers are
 design targets, not results.
 
@@ -69,12 +70,25 @@ the `tool` arm each experience record becomes one assertion with
 `scope.repository` set to the target repository and provenance pointing at the
 history trajectory id. The text is not rewritten.
 
-**Experience text.** Use the benchmark's frozen verified experience per target
-if the released data carries it (the card describes a hidden `meta` column of
-construction annotations; this could not be read from this environment
-because the file host was blocked). Otherwise, use the experience the
-harness's reference memory plugin returns for each target under its causality
-filter, generated once and frozen before collection.
+**Experience text: open, blocks the freeze.** The benchmark's frozen verified
+experience is **not in the release** (see
+[Release check](#release-check-2026-12-28)), so `inject` cannot use it as v0.1
+assumed. Options, in order of preference:
+
+1. Obtain the frozen records from the benchmark's authors. `inject` then means
+   what the paper means by it.
+2. Build our own: pick one earlier trajectory per target with a fixed
+   retriever, distil it once with a pinned model into the paper's four fields
+   (bug class, root cause, fix pattern, reusable lesson), then freeze and
+   hash. This text is **distilled, not verified**: nobody has shown it helps.
+   Primary contrast 1 would then ask "does distilled history help?", and the
+   paper's memory-system rows, not its verified-experience rows, are the
+   closest comparison. Distillation calls are an extra, separately reported
+   cost.
+
+The harness's bundled `demo` method is a word-overlap teaching example, which
+its own documentation says "does not represent the results of any real memory
+system". It is used here for plumbing checks only, never as an arm.
 
 **Not included:**
 
@@ -87,19 +101,62 @@ filter, generated once and frozen before collection.
   It would separate representation from channel, at twice the cost. A later
   study, if `inject` and `tool` differ.
 
+## Release check (2026-12-28)
+
+Read: dataset revision `11164976` (all 3,634 trajectories and `test.parquet`,
+SHA-256 `22238743…feebb98`) and the harness at `faf7546`. No model was called
+and no task image was run.
+
+| Question | Finding |
+|---|---|
+| Does `meta` carry the verified experience? | **No.** For all 111 targets it holds only `llm_metadata` (task-quality annotations), modified file and line counts, and PR author, labels and URL. |
+| Is it elsewhere in the release? | **No.** Apart from the trajectories, the dataset holds only the targets file, the card and two images. The harness ships only the `demo` method. |
+| Does every target have usable history? | Yes. Earlier trajectories per target: minimum 1, median 14, maximum 247. Ten targets have three or fewer. |
+| Is the target's own trajectory present? | Yes, for all 111. The filter matters. |
+| Do the harness's leak checks pass? | Yes. Stage 1 with `demo` succeeded for 111 of 111 targets, feeding 3,858 earlier trajectories. No target's `patch`, `test_patch` or `pr_description` appeared whole in fed history or retrieved text. One 81 MB trajectory (`qiskit__qiskit-terra-8741`) was skipped by the default size cap. |
+
+Stage 1 ran on Python 3.13 with pandas 3.1.2 and pyarrow 27.0.0, not the
+versions the harness pins (`pandas<=2.2.3`, `pyarrow<=17.0.0`), because the
+pinned set failed to install on this Python. Counted runs should use the pins.
+
+Harness behaviour that conflicts with this protocol unless handled:
+
+- **`run.log` contains the API key.** `run_agent.py` writes the full command,
+  including `api_key`, to every run's log. Redact before storing or publishing
+  any artifact.
+- **Seeds are labels.** The seed number names the output directory; it is not
+  passed to the agent or the model. Repeats are independent samples, not
+  reproducible or matched draws, so "paired by seed" below means paired by
+  repeat index only.
+- **`--skip-existing` reruns** any run that ended abnormally, which breaks the
+  one-attempt rule. Do not use it.
+- **Defaults:** temperature 0.5, 250 steps, $3 cost limit per run. A run that
+  hits the cost limit counts as unresolved, so the limit is part of the
+  design. Confirm that the chosen model accepts a temperature setting and that
+  the agent knows its price; otherwise the cost limit may not work.
+- **The `tool` arm does not exist in the harness.** Memory can only be injected
+  into the prompt. The `memory_search` command is ours to build and test.
+
 ## Leakage controls
 
 - The history folder for each repository **contains the target's own solved
   trajectory**. Only earlier issues (smaller trailing number in `instance_id`)
   may be fed to any arm; the harness enforces this. Verify it for every
   target and record the check.
-- The target's `patch`, `test_patch`, `pr_description` and `FAIL_TO_PASS`
-  values must not appear in any memory text (the harness's "gold red line").
-  Scan the frozen experience text for them before collection.
+- The target's `patch`, `test_patch` and `pr_description` must not appear in
+  any memory text (the harness's "gold red line"). Scan the frozen experience
+  text for them before collection. `FAIL_TO_PASS` test names are not a usable
+  leak signal: the harness's authors found them 167 times in legitimate
+  earlier history, across 42 targets. The scan matches whole fields only, so
+  it would miss a paraphrased or partial leak.
 - Fresh sandbox per run; no network inside the sandbox unless the harness
   requires it for dependency installation, recorded either way.
 - Model-training contamination is possible: targets are public pull requests.
   It affects all arms equally but inflates `base`.
+- **Selection favours memory.** Targets were kept only when memory-off scored
+  below 4/4 and an injected experience improved the reference solver
+  (`deepseek-v4-flash`). A gain here describes these selected tasks, not
+  repository work in general.
 
 ## Outcomes
 
@@ -131,6 +188,15 @@ clustered by target. For a paired binary outcome with 20% discordant pairs, a
 study can detect differences of roughly 10 points or more, not the 1–4 point
 gains VibeMemBench reported. That is stated in advance.
 
+The paper's own intervals agree. With four repeats, its five
+verified-experience intervals have half-widths of 4.2 to 5.8 points, which
+implies 80% power only for differences of about 6 to 8 points. Two repeats
+would raise that to at most about 8 to 12 (the upper bound assumes all variance
+is between repeats). The largest gain it reported was 4.5 points. **`inject` −
+`base` is therefore likely to be inconclusive at either size**, unless the
+chosen model behaves very differently. More repeats cannot fully fix this: the
+number of targets is fixed at 111.
+
 Analysis: paired difference with a cluster bootstrap over targets (95%
 interval). Pre-declared reading for each primary contrast:
 
@@ -140,11 +206,24 @@ interval). Pre-declared reading for each primary contrast:
 - otherwise: inconclusive at this size.
 
 Runs: 4 arms × 111 targets × 2 seeds = 888 agent runs per model; 666 without
-`distractor`. As an order of magnitude only, SWE-ContextBench reported
-$0.53–$0.72 per instance for Claude Code on SWE-bench Lite tasks
-([arXiv 2602.08316](https://arxiv.org/abs/2602.08316)), which would put 888
-runs at roughly $470–$640 per model, plus Docker host time. The real figure
-depends on the model and must come from the pilot.
+`distractor`.
+
+**Cost.** v0.1 borrowed a per-run figure from another benchmark. VibeMemBench
+reports its own memory-off usage: 1.56–4.06 million input and 15–55 thousand
+output tokens per run. At Claude Sonnet 5.6 list prices on 2026-12-28 ($2
+input, $2.50 cache write, $0.10 cache read, $10 output per million tokens;
+[pricing](https://platform.claude.com/docs/en/about-claude/pricing)), using
+1.5–4.06 million input and 15–60 thousand output tokens:
+
+| | Per run | Pilot (40 runs) | Full study (888 runs) |
+|---|---|---|---|
+| 90% of input read from cache (assumed) | $0.66–$1.98 | $26–$79 | $590–$1,760 |
+| No caching | $3.15–$8.72 | $126–$349 | $2,800–$7,740 |
+
+The 90% is an assumption, not a measurement, and token counts come from other
+models. Whether the harness's agent uses prompt caching with the chosen model
+decides which row applies; check it on the first pilot run. Docker host time is
+extra.
 
 ## Pilot and freeze gate
 
@@ -166,11 +245,10 @@ extracted when this or #43 is funded, whichever comes first.
 
 - **A Docker host.** Every target runs in its own image. This cloud session
   has the Docker client but no daemon.
-- **Model(s) and budget** (maintainer).
-- **Experience text source:** confirm whether the released `meta` column
-  carries the frozen verified experience. Reading the 1 MB targets file needs
-  the Hugging Face file host `us.aws.cdn.hf.co` (blocked here) or a download
-  elsewhere.
+- **Model(s) and budget** (maintainer). No spending is approved.
+- **Experience text source.** Resolved as a question on 2026-12-28: the release
+  does not carry it. Choose between asking the authors and distilling our own
+  (see "Experience text" above).
 - **MemDev-Bench** (555 tasks with relevance-annotated histories) would be a
   stronger benchmark for the harm question, but no data release was found on
   2026-12-04. Revisit if it appears.
