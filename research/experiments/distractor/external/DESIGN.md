@@ -1,6 +1,6 @@
 # #43 external held-out set: design
 
-**Status: DRAFT, not frozen; 2026-12-05.** No model has been called. Before
+**Status: DRAFT, not frozen; 2026-12-05, revised 2026-12-28.** No model has been called. Before
 any paid call this needs approval of the design, the decision rule (drafted for
 the synthetic pilot and still pending) and a budget.
 
@@ -21,10 +21,15 @@ of distinct histories, never of variants or calls.
 | Category | What it tests | Delivery | Counted as |
 |---|---|---|---|
 | `stale-rule` | a replaced rule gives a different answer | RM removes at least one competing document that L4 delivers | primary |
-| `complement` | an updated rule and its update both apply | L4 = RM, so the prompts are identical (a noise control); L4P tests whether the sentence over-removes | separate |
-| `scoped` | a rule applies only within a stated scope | L4 = RM | separate |
+| `complement` | an older rule still governs beside the document that updates it | L4 = RM, so the prompts are identical (a noise control); L4P tests whether the sentence over-removes | separate |
+| `scoped` | two rules both hold, each within its own scope | L4 = RM | separate |
 
-`build.py check` enforces each category's delivery condition.
+`build.py check` enforces each category's delivery condition. For `complement`
+and `scoped` it also requires a delivered document that does not govern, and for
+`complement` a governing document older than one that does not. Without that, the
+newest document alone gives the right answer and dropping the older one would
+never show as an error. Whether the other document really misleads is for the
+reviewer to judge.
 
 **Groups.** Two cases whose one-hop neighbourhoods share a document belong to
 the same group. A neighbourhood is the history plus every document one declared
@@ -50,8 +55,11 @@ The rules below are fixed before any held-out case is selected.
    in its own header: RFC `Obsoletes:`, and PEP `Replaces:`/`Superseded-By:`.
    - Every arm sees these same headers, plus `Updates:`.
    - An update is never treated as supersession.
+   - `build.py` parses these lines, and the date, from the document itself.
+     The RFC index can disagree: RFC 7158 prints `Obsoletes: 4627` and March
+     2013, while the index has no such link and says March 2014.
    - The index's `obsoleted-by` is used to find histories. No arm sees it and
-     the engine does not receive it.
+     the engine does not receive it. See "What L4 leaves out" below.
 4. **Excerpts.** `check` re-derives each excerpt from an anchor in the pinned
    text. Governing and competing quotes must appear verbatim in the delivered
    excerpt. Section labels carry line numbers.
@@ -93,6 +101,12 @@ These three arms run on identical cases; no new arms are added.
 **Fairness notes:**
 - Each arm sees the replacement headers the engine uses. The arms differ only
   in which documents are delivered and in the one sentence.
+- **What L4 leaves out.** The RFC index marks replaced RFCs `obsoleted-by`. A
+  filter on that field would remove most stale RFCs without an engine. L4
+  does not use it, because the documents do not print it. L4 − RM therefore
+  measures following replacement links against a filter that ignores them, not
+  against the best filter available for this corpus. Whether to add that
+  filter as an arm is open (see Decisions needed).
 - The sentence's exception clause is inert here, because no external case has
   an approved exception. It is used unchanged.
 
@@ -127,7 +141,10 @@ debug the tooling and are never counted.
 **Held out.**
 - `histories.py --held-out-seed S --manifest manifest.jsonl` lists RFC
   candidates whose neighbourhoods share no document with any construction
-  neighbourhood, in one seeded order. There are 539 such candidates.
+  neighbourhood, in one seeded order. There are 540 such candidates.
+- The pool and its order are computed from the committed index snapshot
+  (`rfc-index.jsonl.gz`, taken 2026-12-28). The live index changes with every
+  new RFC, and one added history reorders the whole draw.
 - Proposed seed: **20261201**. It is fixed by this design, and no order has
   been drawn with it.
 - Candidates are taken strictly in order. Each one is either built and checked,
@@ -138,7 +155,7 @@ debug the tooling and are never counted.
   already drops the predecessor, so they cannot discriminate.
 
 **Freeze, before the first counted call.** `FREEZE.json` records:
-- the sha256 of `sources.json`, the held-out manifest, `exclusions.jsonl`,
+- the sha256 of `sources.json`, `rfc-index.jsonl.gz`, the held-out manifest, `exclusions.jsonl`,
   `build.py` (the scorer), this file, `PROTOCOL.md`, and the rendered `cases.jsonl`;
 - n, the model, the settings and the decision rule.
 
@@ -203,16 +220,16 @@ on the synthetic set.
 - 0 verified in the held-out split.
 
 **Pool, an upper bound.**
-- RFC: 573 histories have a normative head and a predecessor not reclassified
-  HISTORIC. 539 remain after removing construction neighbourhoods, 93 of them
+- RFC: 574 histories have a normative head and a predecessor not reclassified
+  HISTORIC. 540 remain after removing construction neighbourhoods, 94 of them
   with a governing document from 2020 on.
 - PEP: none remain (see Splits).
 
 **Yield screen.** I drew 20 of the candidates (`random.Random(43)`, from a
-looser 555-history pool; 19 of the 20 are in the 539) and screened them from
+looser 555-history pool; 19 of the 20 are in the 540) and screened them from
 abstracts and change sections. This is my judgement, not reviewed.
 
-| Screen | Histories | Share (Wilson 95%) | Implied eligible in 539 |
+| Screen | Histories | Share (Wilson 95%) | Implied eligible in 540 |
 |---|---|---|---|
 | likely | 7 | 35% (18–57%) | ~190 (98–306) |
 | likely or possible | 16 | 80% (58–92%) | ~430 (315–496) |
@@ -222,7 +239,7 @@ abstracts and change sections. This is my judgement, not reviewed.
 - Unlikely (4): RFC 3635, 4502, 5932, 6019.
 
 Planning figure: **150–300 eligible held-out histories**, and about 20–85 with
-a governing document from 2020 on (the same rates applied to the 93). Stage 1
+a governing document from 2020 on (the same rates applied to the 94). Stage 1
 measures the real figure.
 
 **Sample size.** The tables below come from `power.py`: paired binary outcomes,
@@ -327,7 +344,9 @@ accepted outcome.
 2. Stage 1: 60 candidates, seed 20261201, and who reviews.
 3. Where the held-out manifest is kept privately until the run.
 4. Optional: the 48-call debug run with a $5 cap.
-5. Later, after Stage 1: n and the cap for Stage 2.
+5. Whether to add a filter that uses the index's `obsoleted-by` as an arm, or
+   keep the three arms and report the limit stated under Fairness notes.
+6. Later, after Stage 1: n and the cap for Stage 2.
 
 ## Files and commands
 
@@ -335,18 +354,20 @@ accepted outcome.
 |---|---|
 | `manifest.jsonl` | 16 construction cases |
 | `exclusions.jsonl` | 12 logged candidates, with quotes |
-| `sources.json` | snapshot pins |
+| `sources.json` | source pins |
+| `rfc-index.jsonl.gz` | RFC index snapshot: titles, status, dates and relations |
+| `rfc_index.py` | makes and reads the snapshot |
 | `build.py` | `check` / `render` / `score` |
 | `histories.py` | pool counts and held-out order |
 | `power.py` | sample size and cost tables |
 | `DATASET_CARD.md` | dataset card |
 
 ```bash
-python build.py check  --rfc-dir RFC_DIR --rfc-index rfc-index.xml --peps PEPS_DIR
-python build.py render --rfc-dir RFC_DIR --rfc-index rfc-index.xml --peps PEPS_DIR --out NEW_DIR
+python build.py check  --rfc-dir RFC_DIR --peps PEPS_DIR
+python build.py render --rfc-dir RFC_DIR --peps PEPS_DIR --out NEW_DIR
 python ../collect.py prepare STUDY --cases NEW_DIR/cases.jsonl --model M --worker-command '[...]'
 python ../collect.py run STUDY
 python build.py score --study STUDY
-python histories.py --peps PEPS_DIR --rfc-index rfc-index.xml --summary
+python histories.py --peps PEPS_DIR --summary
 python power.py
 ```

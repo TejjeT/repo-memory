@@ -2,8 +2,11 @@
  "observed": "2026-12-05",
  "rfc_index": {
   "url": "https://www.rfc-editor.org/rfc-index.xml",
-  "sha256": "89d6226763aef98f720a650b3b107d657e28828a2bb2d40c473317a916f213ce",
-  "fetched": "2026-12-05T17:21:26Z (server Date header)"
+  "fetched": "2026-12-28",
+  "sha256": "588dc370e4a6eed5cefd55b764db771e249d5f82ab000504ee8dcccf84ad70cb",
+  "snapshot": "rfc-index.jsonl.gz",
+  "snapshot_sha256": "0236e957e3289c21077fbdff7bcd9382b0ca22aad7fa605bf73421d56fd25e53",
+  "note": "the live index changes with every RFC; rfc_index.py derived the committed snapshot from the file with this sha256"
  },
  "rfc_texts": {
   "url_pattern": "https://www.rfc-editor.org/rfc/rfc{N}.txt",

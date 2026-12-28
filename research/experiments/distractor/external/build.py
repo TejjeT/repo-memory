@@ -1,11 +1,12 @@
 """Check and render the #43 external rule-history prototype. DRAFT; no model calls.
 
-    python build.py check  --rfc-dir D --rfc-index F --peps D [--show CASE_ID]
-    python build.py render --rfc-dir D --rfc-index F --peps D --out NEW_DIR
+    python build.py check  --rfc-dir D --peps D [--show CASE_ID]
+    python build.py render --rfc-dir D --peps D --out NEW_DIR
     python build.py score  --study STUDY_DIR
 
-The operator passes local copies of the sources pinned in sources.json; this
-script downloads nothing. ``check`` verifies, per case in manifest.jsonl:
+The operator passes local copies of the texts pinned in sources.json; the RFC
+index is the committed snapshot (rfc_index.py). This script downloads nothing.
+``check`` verifies, per case in manifest.jsonl:
 
 * every source file matches its pinned SHA-256;
 * each excerpt is re-derived from its anchor in the pinned text, and every
@@ -41,7 +42,6 @@ import random
 import re
 import statistics
 import sys
-import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -52,10 +52,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from repo_memory.models import EngineeringAssertion, Provenance, Scope  # noqa: E402
 from repo_memory.policy import ResolutionContext, resolve_assertions  # noqa: E402
 
-NS = {"r": "https://www.rfc-editor.org/rfc-index"}
 ARMS = ("L4", "L4P", "RM")
 CATEGORIES = {"stale-rule", "complement", "scoped"}
 RELATIONS = ("obsoletes", "obsoleted-by", "updates", "updated-by")
+REVIEW_STATUSES = {"needs-independent-review", "reviewed"}
 # Lifecycle mapping, fixed before any run. RFCs: anything published and not
 # reclassified HISTORIC is in force. PEPs: the header Status.
 RFC_STATUS = {"HISTORIC": "archived"}
@@ -100,26 +100,41 @@ def read_jsonl(path: Path) -> list[dict]:
 # --------------------------------------------------------------------------
 
 
+def printed_header(lines: list[str]) -> dict:
+    """Obsoletes, Updates and date from an RFC's own front matter.
+
+    The left column holds the relations, which may wrap onto lines that start
+    with a number; the right column holds authors and the date.
+    """
+
+    start = next((i for i, x in enumerate(lines)
+                  if re.match(r"^Request for Comments:", x)), None)
+    out: dict = {"obsoletes": [], "updates": [], "date": None}
+    if start is None:
+        return out
+    field = None
+    for line in lines[start:]:
+        if not line.strip():
+            break
+        label = re.match(r"^([A-Z][A-Za-z ]*):", line)
+        if label:
+            field = label.group(1).lower()
+        left = re.split(r"\s{3,}", line[label.end():].strip() if label else line.strip())[0]
+        if field in ("obsoletes", "updates") and re.match(r"^(RFCs? ?)?\d", left):
+            out[field] += [f"RFC{int(n)}" for n in re.findall(r"\d+", left)]
+        date = re.search(rf"({'|'.join(MONTHS)}) (?:\d+, )?(\d{{4}})$", line.rstrip())
+        if date:
+            out["date"] = (date.group(1), int(date.group(2)))
+    return out
+
+
 class Sources:
     def __init__(self, rfc_dir: Path, rfc_index: Path, peps: Path, pins: dict):
         self.rfc_dir, self.peps, self.pins = rfc_dir, peps, pins
         self.problems: list[str] = []
-        if sha256(rfc_index) != pins["rfc_index"]["sha256"]:
-            self.problems.append("rfc-index.xml does not match its pin")
-        self.index = {}
-        for entry in ET.parse(rfc_index).getroot().findall("r:rfc-entry", NS):
-            rel = {}
-            for tag in (*RELATIONS, "is-also"):
-                node = entry.find(f"r:{tag}", NS)
-                found = node.findall("r:doc-id", NS) if node is not None else []
-                rel[tag] = [d.text for d in found]
-            self.index[entry.findtext("r:doc-id", namespaces=NS)] = {
-                "title": entry.findtext("r:title", namespaces=NS),
-                "status": entry.findtext("r:current-status", namespaces=NS),
-                "month": entry.findtext("r:date/r:month", namespaces=NS),
-                "year": int(entry.findtext("r:date/r:year", namespaces=NS)),
-                **rel,
-            }
+        if sha256(rfc_index) != pins["rfc_index"]["snapshot_sha256"]:
+            self.problems.append(f"{rfc_index.name} does not match its pin")
+        self.index = _load(HERE / "rfc_index.py", "distractor_rfc_index").load(rfc_index)
         self._lines: dict[str, list[str]] = {}
 
     def path(self, doc: str) -> Path:
@@ -155,8 +170,7 @@ class Sources:
         """Declared relations; RFC from the index, PEP from the header."""
 
         if doc.startswith("RFC"):
-            return {tag: [d for d in self.index[doc][tag] if d.startswith("RFC")]
-                    for tag in RELATIONS}
+            return {tag: self.index[doc][tag] for tag in RELATIONS}
         header = self.pep_header(doc)
 
         def peps(field: str) -> list[str]:
@@ -170,18 +184,22 @@ class Sources:
 
         if doc.startswith("RFC"):
             entry = self.index[doc]
+            printed = printed_header(self.lines(doc))
+            # The index can disagree with the document (RFC 7158's date and
+            # Obsoletes line); the document wins for what it says about itself.
+            month, year = printed["date"] or (entry["month"], entry["year"])
             series = [m.group(0) for m in (re.match(r"^(BCP|STD): +\d+", line)
                                            for line in self.lines(doc)[:30]) if m]
             return {
                 "label": f"RFC {int(doc[3:])}",
                 "title": entry["title"],
-                "published": f"{entry['month']} {entry['year']}",
-                "created": datetime(entry["year"], MONTHS[entry["month"]], 1, tzinfo=UTC),
+                "published": f"{month} {year}",
+                "created": datetime(year, MONTHS[month], 1, tzinfo=UTC),
                 "listed_status": entry["status"],
                 "status": RFC_STATUS.get(entry["status"], "approved"),
                 "series": series,
-                "supersedes": [d for d in entry["obsoletes"] if d.startswith("RFC")],
-                "updates": [d for d in entry["updates"] if d.startswith("RFC")],
+                "supersedes": printed["obsoletes"],
+                "updates": printed["updates"],
                 "superseded_by": [],  # obsoleted-by is index metadata, never printed
             }
         header = self.pep_header(doc)
@@ -378,10 +396,17 @@ def evaluate(src: Sources, case: dict) -> dict:
         need(bool(comp & (set(l4) - set(rm))), "no competing document is removed by RM")
     else:
         need(not discriminating, f"{case['category']} case but L4 != RM")
-        need(bool(comp & set(l4)), "the competing document is not delivered")
+        # A case the newest document answers alone cannot show over-removal.
+        others = set(l4) - gov
+        need(bool(others), "every delivered document is governing; none can mislead")
+        if case["category"] == "complement":
+            need(any(metas[g]["created"] < metas[o]["created"] for g in gov & set(metas)
+                     for o in others), "no governing document is older than another delivered one")
+        need(comp <= others, "a competing document is also governing")
     stale_docs = {d for docs in case.get("stale_answers", {}).values() for d in docs}
     need(stale_docs <= set(metas), "a stale answer cites a document outside the corpus")
-    need(case.get("review_status") == "needs-independent-review", "review_status")
+    need(case.get("review_status") in REVIEW_STATUSES,
+         f"review_status {case.get('review_status')!r}")
     return {
         "case_id": cid, "problems": problems, "neighbourhood": sorted(hood),
         "screened_out": sorted(hood - eligible), "corpus": sorted(metas), "L4": l4, "RM": rm,
@@ -597,7 +622,7 @@ def main() -> None:
     parser.add_argument("--pins", type=Path, default=HERE / "sources.json")
     parser.add_argument("--exclusions", type=Path, default=HERE / "exclusions.jsonl")
     parser.add_argument("--rfc-dir", type=Path)
-    parser.add_argument("--rfc-index", type=Path)
+    parser.add_argument("--rfc-index", type=Path, default=HERE / "rfc-index.jsonl.gz")
     parser.add_argument("--peps", type=Path)
     parser.add_argument("--show")
     parser.add_argument("--out", type=Path)
@@ -608,8 +633,8 @@ def main() -> None:
             parser.error("score needs --study")
         print(json.dumps(score(args.study), indent=1, sort_keys=True))
         return
-    if None in (args.rfc_dir, args.rfc_index, args.peps):
-        parser.error(f"{args.command} needs --rfc-dir, --rfc-index and --peps")
+    if None in (args.rfc_dir, args.peps):
+        parser.error(f"{args.command} needs --rfc-dir and --peps")
     if args.command == "render" and args.out is None:
         parser.error("render needs --out")
     src = Sources(args.rfc_dir, args.rfc_index, args.peps,
@@ -629,7 +654,7 @@ def main() -> None:
             if "doc" in ev and norm(ev["quote"]) not in full_text(src, ev["doc"]):
                 problems.append(f"{row['candidate_id']}: quote not in {ev['doc']}")
         overlap = set(row["documents"]) & {d for c in cases for d in c["documents"]}
-        if overlap and row["disposition"] not in ("not-used",):
+        if overlap and row["disposition"] not in ("not-used", "reserve"):
             problems.append(f"{row['candidate_id']}: excluded documents used by a case {overlap}")
     for case in cases:
         case["group"] = group_of[case["case_id"]]

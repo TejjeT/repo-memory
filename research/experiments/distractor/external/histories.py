@@ -1,10 +1,10 @@
 """Enumerate candidate rule histories in the PEP and RFC corpora (#43 external set).
 
-DRAFT. No model is called and nothing is downloaded: the operator passes local
-copies of the sources pinned in sources.json.
+DRAFT. No model is called and nothing is downloaded: the operator passes a local
+PEP checkout, and the RFC index is the committed snapshot (rfc_index.py).
 
-    python histories.py --peps <python/peps checkout>/peps --rfc-index rfc-index.xml \
-        [--summary] [--held-out-seed N --manifest manifest.jsonl]
+    python histories.py --peps <python/peps checkout>/peps [--summary] \
+        [--held-out-seed N --manifest manifest.jsonl]
 
 A *history* is a connected component of replacement links (RFC ``obsoletes`` /
 ``obsoleted-by``; PEP ``Replaces`` / ``Superseded-By``). Counts here are an
@@ -22,14 +22,14 @@ strictly in this order; each is built into a case or logged as an exclusion.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import random
 import re
-import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-NS = {"r": "https://www.rfc-editor.org/rfc-index"}
+HERE = Path(__file__).resolve().parent
 RELATIONS = ("obsoletes", "obsoleted-by", "updates", "updated-by")
 NORMATIVE = {"INTERNET STANDARD", "DRAFT STANDARD", "PROPOSED STANDARD", "BEST CURRENT PRACTICE"}
 PEP_IN_FORCE = {"Final", "Active", "Accepted"}
@@ -59,20 +59,11 @@ def components(nodes: set[str], edges: set[tuple[str, str]]) -> list[set[str]]:
 
 
 def rfc_histories(index: Path) -> dict:
-    root = ET.parse(index).getroot()
-    docs: dict[str, dict] = {}
-    for entry in root.findall("r:rfc-entry", NS):
-        doc = entry.findtext("r:doc-id", namespaces=NS)
-        rel = {}
-        for tag in RELATIONS:
-            node = entry.find(f"r:{tag}", NS)
-            rel[tag] = {d.text for d in node.findall("r:doc-id", NS)} if node is not None else set()
-        docs[doc] = {
-            "status": entry.findtext("r:current-status", default="", namespaces=NS),
-            "year": int(entry.findtext("r:date/r:year", default="0", namespaces=NS)),
-            "stream": entry.findtext("r:stream", default="", namespaces=NS),
-            **{k: {d for d in v if d and d.startswith("RFC")} for k, v in rel.items()},
-        }
+    spec = importlib.util.spec_from_file_location("distractor_rfc_index", HERE / "rfc_index.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    docs = {doc: {**row, **{tag: set(row[tag]) for tag in RELATIONS}}
+            for doc, row in module.load(index).items()}
     published = {d for d, v in docs.items() if v["status"] != "NOT ISSUED"}
     replace = {(o, n) for o, v in docs.items() for n in v["obsoleted-by"]}
     replace |= {(o, n) for n, v in docs.items() for o in v["obsoletes"]}
@@ -191,7 +182,7 @@ def pep_histories(directory: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--peps", type=Path, required=True)
-    parser.add_argument("--rfc-index", type=Path, required=True)
+    parser.add_argument("--rfc-index", type=Path, default=HERE / "rfc-index.jsonl.gz")
     parser.add_argument("--summary", action="store_true", help="omit candidate lists")
     parser.add_argument("--held-out-seed", type=int)
     parser.add_argument("--manifest", type=Path, help="construction cases (manifest.jsonl)")

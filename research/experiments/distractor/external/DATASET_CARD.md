@@ -1,6 +1,6 @@
 # Dataset card: #43 external rule-history prototype
 
-**Status, 2026-12-05.** This is a draft prototype: the construction split only,
+**Status, 2026-12-05, revised 2026-12-28.** This is a draft prototype: the construction split only,
 not independently reviewed, and not frozen. No model has answered these
 questions. The evaluation design is in [DESIGN.md](DESIGN.md).
 
@@ -11,7 +11,8 @@ built from official IETF RFC and Python PEP texts. Each question asks what the
 governing text says as of 2026-12-01.
 - In `stale-rule` cases, an older document in the same history gives a
   different answer.
-- In `complement` and `scoped` cases, two documents both apply.
+- In `complement` and `scoped` cases, both documents stay in force and the
+  question falls under the one a reader might wrongly set aside.
 
 The expected answer is established from quoted source text, never from
 repo-memory's output. These cases are used to build and debug the #43 external
@@ -26,7 +27,7 @@ evaluation and are never counted.
 | `scoped` | 0 | 2 | 2 |
 | **Total** | 11 | 5 | **16** (15 groups) |
 
-| Case | Category | Rule | Governing | Older guidance (stale answer) |
+| Case | Category | Rule | Governing | Source of the wrong answer |
 |---|---|---|---|---|
 | R01 | stale-rule | JSON encoding in open exchange | RFC 8259 | RFC 4627, 7158, 7159 |
 | R02 | stale-rule | CN-ID fallback in TLS server identity checks | RFC 9525 | RFC 6125 |
@@ -40,25 +41,26 @@ evaluation and are never counted.
 | P01 | stale-rule | attribute that suppresses `__context__` | PEP 415 | PEP 409 |
 | P02 | stale-rule | DB-API method for many parameter sets | PEP 249 | PEP 248 |
 | P03 | stale-rule | WSGI response item type under Python 3 | PEP 3333 | PEP 333 |
-| C01 | complement | lowercase "must" under BCP 14 | RFC 8174 | RFC 2119, read alone |
-| C02 | complement | OAuth password credentials grant | RFC 9700 | RFC 6749, read alone |
-| S01 | scoped | default source encoding in Python 3 | PEP 3120 | PEP 263 (Python 2) |
-| S02 | scoped | non-ASCII identifiers in the standard library | PEP 3131, PEP 8 | PEP 3131's general permission |
+| C01 | complement | departing from an uppercase "SHOULD" | RFC 2119 | none (RFC 8174 does not define it) |
+| C02 | complement | refresh token rotation for confidential clients | RFC 6749 | RFC 9700's rule for public clients |
+| S01 | scoped | default source encoding in Python 2.7 | PEP 263 | PEP 3120 (Python 3) |
+| S02 | scoped | non-ASCII identifiers in a third-party package | PEP 3131 | PEP 8's rule for the standard library |
 
 All case IDs carry the prefix `EXT-`.
 
 **Other properties:**
 - **Security-relevant:** 3 (R02, R03, C02).
-- **Governing text from 2020 or later:** 5 (R02, R03, R04, R09, C02).
+- **Governing text from 2020 or later:** 4 (R02, R03, R04, R09).
 - **Deliveries:**
   - L4 delivers 2–6 documents.
   - In `stale-rule` cases, RM removes 1–3 of them.
   - In `complement` and `scoped` cases, the two deliveries are identical.
-- **Options:** two per case (R04 has three). Every option except the expected
-  answer is a stale answer, so `other-option` cannot occur here.
+- **Options:** two per case (R04 has three). Except in C01, every option
+  other than the expected answer is a listed wrong answer, so `other-option`
+  can occur only there.
 
 **Exclusion log.** `exclusions.jsonl` records 12 more candidates, each with
-quotes:
+a reason. X11 and X12 carry no evidence, and X06 cites only the index:
 - 6 excluded;
 - 2 ambiguous;
 - 2 non-discriminating, one of them also ambiguous;
@@ -83,7 +85,7 @@ quotes:
 
 | Source | Snapshot |
 |---|---|
-| RFC index, `https://www.rfc-editor.org/rfc-index.xml` | sha256 `89d62267…`, fetched 2026-12-05T17:21:26Z |
+| RFC index, `https://www.rfc-editor.org/rfc-index.xml` | fetched 2026-12-28; the fields used are committed as `rfc-index.jsonl.gz` |
 | RFC texts, `https://www.rfc-editor.org/rfc/rfc{N}.txt` | per-file sha256 in `sources.json` |
 | Python PEPs, `https://github.com/python/peps` | commit `11c90dd` (2026-12-01), per-file sha256 |
 
@@ -98,8 +100,14 @@ CC0-1.0-Universal license, whichever is more permissive".
   (for example RFC 8259).
 - Older ones say they "may be copied and furnished to others … However, this
   document itself may not be modified in any way" (RFC 2616).
-- I could not retrieve the IETF Trust's Legal Provisions from this
-  environment, so the exact terms for excerpts are **unverified**.
+- The IETF Trust's
+  [Legal Provisions 5.0](https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/)
+  (read 2026-12-28), Section 3.c, license "unmodified portions" outside the
+  standards process if each is attributed and names its RFC. The original
+  notices must be included for any substantial portion, and above one-fifth of
+  the text. They cover RFCs published after 2015-03-25.
+- Earlier RFCs stay under the terms in force when they were published. Those
+  terms were **not checked** for excerpts.
 
 **What is stored.** The repository holds pointers (document, anchor, paragraph
 count), short unmodified quotes as evidence, and decisions. Excerpts are
@@ -144,6 +152,8 @@ a single session from the source texts, following the rules in DESIGN.md.
   document or admit a tangential one (RFC 6564 in R06). Documents two hops
   away are never delivered; for example, RFC 3879, which deprecated site-local
   addresses, is missing from R07.
+- **C01 is a weak control.** No delivered document gives its wrong answer, and
+  a model may know the definition without RFC 2119.
 - **Residual conflicts remain.**
   - RM still delivers RFC 1738 in R05. It reaches the corpus through
     `Updates` links. The index lists it as obsoleted by RFCs 4248 and 4266,
