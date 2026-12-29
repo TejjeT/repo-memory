@@ -289,7 +289,7 @@ called.
 | One request per case, no retries | Held. Claude Code normally sends up to three more requests after a cut-off answer and one more after a refusal. A budget below the price of one request stops it after the first |
 | Reported model, stop reason and usage | Held; read from its output |
 | Prompt sent alone | **Not held.** Claude Code adds a one-line identity and an environment note: working directory, operating system, date, model name and general cautions |
-| Exact request body in the receipt | **Not held.** Claude Code does not report it. The receipt keeps the prompt, command line, settings, version and full output stream |
+| Exact request body in the receipt | **Not held.** Claude Code does not report it. The frozen prompt file and its hash in the receipt identify the prompt; the receipt keeps the command line, settings, version and full output stream |
 
 The added text is the same in every arm, so it does not favour one, but it can
 shift all error rates. Results therefore describe Claude Sonnet 5.6 inside Claude
@@ -350,7 +350,7 @@ implemented for single-call cases by [`collect.py`](collect.py):
 - **Randomized schedule:** all (case, arm) rows shuffled with a fixed seed
   recorded in the manifest. Each row is one fresh model session with no
   history.
-- **Capture-time receipts:** per case, the exact prompt and the adapter's full output
+- **Capture-time receipts:** per case, the prompt's hash and the adapter's full output
   (never the credential), stop reason, error text,
   timestamps and any provider-reported model/version and usage, hashed when
   captured and bound to the manifest. A receipt is never written after the
