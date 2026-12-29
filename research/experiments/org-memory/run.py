@@ -1,14 +1,20 @@
 """Prepare, run and score a batch.
 
     python run.py prepare OUT --repeats 2 --seed 1 [--lag-days 90 --kinds change]
-    python run.py run OUT --worker-command '["/path/to/worker"]' [--timeout 600]
+    python run.py run OUT --worker-command '["/path/to/worker"]' --stop-usd 100
     python run.py score OUT
 
 ``run`` starts one process per trial in the trial's repository folder with the
 task on stdin. It contains no model client and no credentials: the worker
 command decides what is called and what it costs. The worker may write
 ``{"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0}`` to the file named
-by ``ORG_USAGE_FILE``. A trial that has started is never run again.
+by ``ORG_USAGE_FILE``. ``ORG_MCP_CONFIG`` names the memory server's config in the
+arm that has one.
+
+A trial that reached the agent is never run again. A worker that exits with 75
+pauses the batch (for example at a usage limit): that attempt is kept on record,
+its folder is rebuilt, and the next ``run`` starts it afresh. ``--stop-usd`` stops
+before the next trial once the recorded cost reaches the limit.
 """
 
 from __future__ import annotations
@@ -18,6 +24,7 @@ import hashlib
 import json
 import os
 import random
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -27,7 +34,8 @@ from score import score
 from workspace import ARMS, HERE, build
 
 FROZEN = ("org.py", "cases.py", "workspace.py", "memory_server.py", "score.py", "run.py",
-          "analyze.py", "PROTOCOL.md")
+          "analyze.py", "worker_claude_code.py", "PROTOCOL.md")
+PAUSE = 75
 
 
 def hashes() -> dict[str, str]:
@@ -65,39 +73,71 @@ def _load(out: Path) -> dict:
     return manifest
 
 
-def run(out: Path, command: list[str], timeout: float) -> None:
+def _read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def spent(out: Path) -> float:
+    """Recorded cost of the batch, paused attempts included."""
+    total = 0.0
     for t in _load(out)["trials"]:
+        private = out / "private" / t["trial"]
+        total += _read(private / "usage.json").get("cost_usd") or 0
+        total += sum(a.get("cost_usd") or 0
+                     for a in _read(private / "receipt.json").get("paused_attempts", []))
+    return total
+
+
+def run(out: Path, command: list[str], timeout: float, stop_usd: float | None = None) -> str:
+    """Run what is left. Returns ``done``, ``paused`` or ``budget``."""
+    manifest = _load(out)
+    for t in manifest["trials"]:
         case, private = BY_ID[t["case"]], out / "private" / t["trial"]
-        receipt = private / "receipt.json"
-        if receipt.exists():
+        receipt, usage = private / "receipt.json", (private / "usage.json").resolve()
+        before = _read(receipt)
+        if before and before["state"] != "paused":
             continue
-        _dump(receipt, {"state": "started"})
-        usage = (private / "usage.json").resolve()
-        env = {**os.environ, "ORG_USAGE_FILE": str(usage)}
+        if stop_usd is not None and spent(out) >= stop_usd:
+            return "budget"
+        attempts = before.get("paused_attempts", [])
+        _dump(receipt, {"state": "started", "paused_attempts": attempts})
+        env = {k: v for k, v in os.environ.items() if k != "ORG_MCP_CONFIG"}
+        env["ORG_USAGE_FILE"] = str(usage)
+        if (private / "mcp.json").exists():
+            env["ORG_MCP_CONFIG"] = str((private / "mcp.json").resolve())
+        work = out / "work" / t["trial"]
         start = time.monotonic()
         try:
-            done = subprocess.run(command, cwd=out / "work" / t["trial"] / case.repository,
-                                  input=case.prompt, text=True, capture_output=True, env=env,
-                                  timeout=timeout, check=False)
-            state = "finished" if done.returncode == 0 else "failed"
+            done = subprocess.run(command, cwd=work / case.repository, input=case.prompt,
+                                  text=True, capture_output=True, env=env, timeout=timeout,
+                                  check=False)
+            state = {0: "finished", PAUSE: "paused"}.get(done.returncode, "failed")
             (private / "stdout.txt").write_text(done.stdout, encoding="utf-8")
             (private / "stderr.txt").write_text(done.stderr, encoding="utf-8")
         except subprocess.TimeoutExpired:
             state = "timeout"
-        _dump(receipt, {"state": state, "seconds": round(time.monotonic() - start, 3)})
+        seconds = round(time.monotonic() - start, 3)
+        if state == "paused":
+            attempts = [*attempts, {**_read(usage), "seconds": seconds}]
+            usage.unlink(missing_ok=True)
+            shutil.rmtree(work)
+            build(case, t["arm"], work, private, lag_days=manifest["lag_days"],
+                  background=manifest["background"])
+        _dump(receipt, {"state": state, "seconds": seconds, "paused_attempts": attempts})
+        if state == "paused":
+            return "paused"
+    return "done"
 
 
 def score_all(out: Path) -> list[dict]:
     rows = []
     for t in _load(out)["trials"]:
         case, private = BY_ID[t["case"]], out / "private" / t["trial"]
-        path = private / "receipt.json"
-        receipt = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        receipt = _read(private / "receipt.json")
         outcome = "incomplete"
         if receipt.get("state") == "finished":
             outcome = score(case, out / "work" / t["trial"] / case.repository)
-        usage = private / "usage.json"
-        cost = json.loads(usage.read_text(encoding="utf-8")) if usage.exists() else {}
+        cost = _read(private / "usage.json")
         rows.append({**t, "kind": case.kind, "outcome": outcome,
                      "seconds": receipt.get("seconds"), "cost_usd": cost.get("cost_usd")})
     _dump(out / "results.json", rows)
@@ -119,6 +159,7 @@ def main() -> None:
     p.add_argument("out", type=Path)
     p.add_argument("--worker-command", type=json.loads, required=True)
     p.add_argument("--timeout", type=float, default=600)
+    p.add_argument("--stop-usd", type=float, required=True)
     p = sub.add_parser("score")
     p.add_argument("out", type=Path)
     a = parser.parse_args()
@@ -127,7 +168,8 @@ def main() -> None:
                        lag_days=a.lag_days, background=a.background)
         print(f"{len(made['trials'])} trials prepared")
     elif a.action == "run":
-        run(a.out, a.worker_command, a.timeout)
+        ended = run(a.out, a.worker_command, a.timeout, a.stop_usd)
+        print(f"{ended}: ${spent(a.out):.2f} recorded so far")
     else:
         from analyze import report
         print(report(score_all(a.out)))

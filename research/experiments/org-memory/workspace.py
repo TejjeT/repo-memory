@@ -97,7 +97,10 @@ def _write(path: Path, text: str) -> None:
 
 def build(case: Case, arm: str, dest: Path, private: Path, *, lag_days: int = 0,
           background: int = 150) -> Path:
-    """Write the workspace to ``dest`` and server data to ``private``.
+    """Write the workspace to ``dest``; server data and its config to ``private``.
+
+    The config names this folder, which holds the answers, so it stays out of
+    the agent's workspace.
 
     Returns the repository folder, which is the agent's working directory.
     """
@@ -126,7 +129,7 @@ def build(case: Case, arm: str, dest: Path, private: Path, *, lag_days: int = 0,
         _write(corpus, json.dumps({
             "when": case.as_of.isoformat(),
             "assertions": [to_assertion(d, decisions) for d in decisions]}, indent=1))
-        _write(repo / ".mcp.json", json.dumps({"mcpServers": {"company-memory": {
+        _write(private / "mcp.json", json.dumps({"mcpServers": {"company-memory": {
             "command": sys.executable,
             "args": [str(HERE / "memory_server.py"), str(corpus.resolve())]}}}, indent=1))
     return repo

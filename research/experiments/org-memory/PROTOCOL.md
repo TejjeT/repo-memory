@@ -123,6 +123,13 @@ Code on small fixes ($0.445), up to this project's estimate for VibeMemBench on
 Claude Sonnet 5.6. These cases are smaller, so the low end is more likely. That
 is a guess until the pilot measures it. Hindsight's own model calls are extra.
 
+These are API list prices. Run through a signed-in Claude Code, the pilot is not
+billed per call: it counts against the account's plan limits
+([support article](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan),
+seen as a search summary on 2026-12-29). If the account has paid extra usage
+turned on, calls beyond the plan can be charged. The dollar figure Claude Code
+reports is its own estimate and is used as a size limit (`--stop-usd`).
+
 **Pilot gates.** Build stage 2 only if the `code` arm is correct on at most 20%
 of rule cases, `records` on at most 85%, and `code` passes at least 80% of
 controls. If `records` is above 85%, search already solves cases like these and
@@ -156,10 +163,15 @@ time. It needs a company willing to take part.
 ## 8. Before any model is called
 
 - [ ] Maintainer approves the spend and the model.
-- [ ] **Isolation.** The memory arm's `.mcp.json` names this folder, which holds
-      the answers. Run each agent in a container that mounts only its trial
-      folder, with the memory server outside it. The runner does not do this.
-- [ ] A worker command that starts the chosen agent and reports its cost.
+- [x] **Isolation and worker.** `worker_claude_code.py` runs each trial in the
+      signed-in Claude Code with file tools only, confined to the trial folder.
+      A test drives the installed Claude Code (2.1.358) with a local stand-in
+      for the model: reading this folder, the server's data or using a shell is
+      refused, while the records, the memory tools and the edit work. The agent
+      therefore cannot run code or tests, in any arm. Other agents need their
+      own check.
+- [ ] Rerun that test on the computer that will run the pilot. It is skipped
+      where Claude Code is not installed, as in CI.
 - [ ] Maintainer reviews the 12 cases, the 10-point threshold and the gates.
 - [ ] Freeze: record this file's hash. `run.py` already refuses to run or score
       a batch if any study file changed after it was prepared.
@@ -169,9 +181,15 @@ time. It needs a company willing to take part.
 ```bash
 cd research/experiments/org-memory
 python run.py prepare /tmp/pilot --repeats 2 --seed 1
-python run.py run /tmp/pilot --worker-command '["/path/to/worker"]'
+python run.py run /tmp/pilot --stop-usd 100 \
+  --worker-command '["/abs/python", "/abs/worker_claude_code.py", "/abs/claude"]'
 python run.py score /tmp/pilot
 ```
+
+At a plan limit or a sign-in problem the batch pauses. The interrupted attempt
+stays on record, its folder is rebuilt, and running the same command again
+continues. This is the one exception to "no trial is run twice", and paused
+attempts are reported.
 
 ## 10. Effect on the other studies
 
