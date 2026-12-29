@@ -1,0 +1,183 @@
+# Does company memory help? Protocol (Draft)
+
+Extends issue #33. **Status: DRAFT v0.1, 2026-12-29. Not frozen; no model has
+been called.** The maintainer's goal, in their words: determine the
+effectiveness of long-term memory and context repositories for enterprises.
+
+## 1. What is already known, and what is not
+
+This study starts from the project's own results
+([docs/status.md](../../../docs/status.md)):
+
+- Having the company's rules beats having only the code. Repository-only agents
+  scored 0/3 on both tasks whose rule was absent from the code.
+- repo-memory never beat the same facts supplied as ordinary documents. All
+  those arms were at or near 3/3, so the tasks could not show a difference.
+- Every batch handed the agent its context at the start. Finding a rule,
+  keeping it current and reusing it across teams were not tested.
+
+[The #33 protocol](../org-context-timing/PROTOCOL.md) tests part of that gap,
+but its three cases come from one repository with one maintainer, and it is
+descriptive by design. It cannot speak for a company with several teams.
+
+Outside evidence, read 2026-12-29:
+
+| Source | Finding | Limit |
+|---|---|---|
+| [arXiv 2602.11988](https://arxiv.org/abs/2602.11988) (abstract) | Context files "do not generally improve task success rates" and raise cost by over 20% | Mostly tasks the code already explains |
+| [arXiv 2605.08112](https://arxiv.org/abs/2605.08112) (full text) | Following team decisions rose from 46% to 95% with a context product; decisions visible in code showed no gap | By the vendor; 8 tasks, one repository; its baseline had no documents to search |
+| [arXiv 2609.23570](https://arxiv.org/abs/2609.23570) (abstract) | Verified experience adds 1.1 to 4.5 points on four of five solvers; 11 of 12 memory-system pairings do not beat no memory | Experience within one repository |
+| [arXiv 2608.00122](https://arxiv.org/abs/2608.00122) (full text) | SAP runs a shared memory for coding agents: 900 contributions became 1,144 memories | Its authors say the effect on coding tasks is still under evaluation |
+| [arXiv 2611.20218](https://arxiv.org/abs/2611.20218) (full text) | In a simulated company, giving complete requirements up front adds about 16 points of tests passed | Tasks allow eight hours each; no memory arm |
+
+**Interpretation.** Memory should not be expected to help where code already
+gives the answer. The open question is whether a curated or automatic memory
+beats *searching the company's ordinary records*. None of the sources above
+tests that.
+
+## 2. Claims
+
+"Effective" means: more changes that work **and** follow the rule in force,
+by enough to pay for upkeep. Three claims, in order, each able to fail:
+
+1. A curated **context repository** beats searching raw records.
+2. An **automatic long-term memory** beats searching raw records.
+3. A **governed memory** (repo-memory: scope, replacement and exceptions
+   resolved before delivery) beats a plain context repository.
+
+A gain is worthwhile from **10 points**. If the interval's upper end is below
+10 points, the answer to that claim is no, and it is reported as no.
+
+## 3. Arms
+
+| Arm | The agent gets | Status |
+|---|---|---|
+| `code` | The repository | Built |
+| `records` | Plus raw company records, searchable as files | Built. The baseline to beat |
+| `context-repo` | Plus curated Markdown: current rules only, one file per scope | Built |
+| `repo-memory` | Plus the same decisions through repo-memory's MCP tools | Built |
+| `auto-memory` | Plus Hindsight's memory of the same raw records | Not built; needs its server and a model key |
+
+The curated arms keep the raw records, so nothing is taken away. Each arm gets
+one neutral sentence in `AGENTS.md` naming its sources. Whether the agent looks
+is part of what is measured.
+
+**Should real tools be compared head to head?** One of them, yes. Without an
+automatic memory, claim 2 is untested, and
+[Hindsight](https://github.com/TejjeT/repo-memory/pull/52) is the strongest
+candidate this project has profiled. A league table of many tools is not worth
+it now: every tool adds a full arm, versions change monthly, and the first
+question is whether the category beats search at all. Add a second tool only if
+Hindsight shows a gain.
+
+## 4. The organization and its cases
+
+`org.py` holds six repositories in five domains, dated records (decisions,
+incidents, reviews, tickets, chat) and unrelated background records. Everything
+is invented. A workspace contains only what existed on the task's date.
+
+| Kind | What it tests | Pilot cases |
+|---|---|---|
+| find | The rule was set by another team | 2 |
+| change | An old rule was replaced; both are in the records | 3 |
+| exception | A company rule applies, except in this repository | 2 |
+| reuse | Another team already learned this the hard way | 2 |
+| control | The code gives the answer; memory should not matter | 3 |
+
+Tests in `tests/test_org_memory.py` prove for every case that the hidden check
+separates the right answer from the code-only guess and from the replaced rule,
+that the code does not give the rule away, that the records do contain it, and
+that both curated arms deliver the rule in force.
+
+**When nobody updates the memory.** `--lag-days 90` builds the curated layers
+as they stood 90 days earlier while the raw records stay current. Comparing a
+lagged and a current batch on `change` cases measures what neglected memory
+costs. This is reported beside claim 1, not mixed into it.
+
+## 5. Measures
+
+- **Primary:** share of assigned trials that are `correct`. Timeouts, crashes
+  and unfinished trials stay in the denominator.
+- Followed a replaced or overridden rule (`wrong_rule`).
+- Controls failed, which shows harm.
+- Seconds and model cost per trial.
+- **Upkeep:** minutes to write and update each curated entry, timed while it is
+  done, then divided by the extra correct changes it bought. Minutes for this
+  pilot were not recorded, so the pilot cannot answer this.
+
+Analysis (`analyze.py`): the difference per case, averaged, with an interval
+that resamples cases. The three claims share a 5% error rate.
+No verdict is printed for fewer than 40 rule cases. Secondary results
+are described, not tested.
+
+## 6. Stages, size and cost
+
+| Stage | Trials | Rough model cost | Purpose |
+|---|---|---|---|
+| 1. Pilot | 12 cases x 4 arms x 2 = 96 | $43 to $190 | Are the cases usable? |
+| 2. Main | 72 cases x 5 arms x 3 = 1,080 | $490 to $2,160 | Claims 1 to 3 |
+| 3. Field test | One real company | Not estimated | Does it hold outside a simulation? |
+
+Cost uses $0.45 to $2.00 per trial: Hindsight's published figure for Claude
+Code on small fixes ($0.445), up to this project's estimate for VibeMemBench on
+Claude Sonnet 5.6. These cases are smaller, so the low end is more likely. That
+is a guess until the pilot measures it. Hindsight's own model calls are extra.
+
+**Pilot gates.** Build stage 2 only if the `code` arm is correct on at most 20%
+of rule cases, `records` on at most 85%, and `code` passes at least 80% of
+controls. If `records` is above 85%, search already solves cases like these and
+harder ones are needed. The pilot is too small to answer any claim.
+
+**Main size.** 60 rule cases and 12 controls. Simulated with a 60% baseline,
+60 cases at three repeats detect a true 15-point gain 84% of the time and a
+10-point gain 43% of the time; 100 cases raise those to 97% and 67%. A
+10-point effect may therefore end as inconclusive. The simulation's spread
+between cases is assumed; recompute it from the pilot.
+
+**Stage 3 is the only stage that can support a claim about enterprises.**
+Stages 1 and 2 show whether the mechanism works in an invented company. A field
+test would give some teams the winning setup first and others later, and compare
+review comments that cite an existing rule, rework after review, and upkeep
+time. It needs a company willing to take part.
+
+## 7. Known weaknesses
+
+- **Same author.** One AI assistant wrote the rules, cases, checks and curated
+  text. For stage 2, someone who has not seen the cases must curate, working
+  from the records alone.
+- **Small curated layer.** 17 current rules fit in one read. A company has
+  hundreds. Stage 2 needs at least 200, or it favors the context repository.
+- **Easy background.** Background records come from templates and name other
+  business units. Real records are messier.
+- **Small tasks.** Each is one function, which isolates rule-following but is
+  not typical enterprise work.
+- **Access control is not tested here.** It is covered by deterministic tests.
+
+## 8. Before any model is called
+
+- [ ] Maintainer approves the spend and the model.
+- [ ] **Isolation.** The memory arm's `.mcp.json` names this folder, which holds
+      the answers. Run each agent in a container that mounts only its trial
+      folder, with the memory server outside it. The runner does not do this.
+- [ ] A worker command that starts the chosen agent and reports its cost.
+- [ ] Maintainer reviews the 12 cases, the 10-point threshold and the gates.
+- [ ] Freeze: record this file's hash. `run.py` already refuses to run or score
+      a batch if any study file changed after it was prepared.
+
+## 9. Running it
+
+```bash
+cd research/experiments/org-memory
+python run.py prepare /tmp/pilot --repeats 2 --seed 1
+python run.py run /tmp/pilot --worker-command '["/path/to/worker"]'
+python run.py score /tmp/pilot
+```
+
+## 10. Effect on the other studies
+
+- **#33:** its single-repository protocol stays valid as a case study. This
+  study is the one that can test claims about several teams.
+- **#43 and PR #53:** still the cheapest test of whether replaced rules cause
+  errors once they are delivered. Worth running first.
+- **#42:** tests past experience, not company rules. Lower priority for this
+  goal.

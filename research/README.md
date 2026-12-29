@@ -52,6 +52,11 @@ The useful output of research is clarity, not competitive theater.
 
 ## Current evaluation slice
 
+[Company memory study](experiments/org-memory/PROTOCOL.md) (draft, 2026-12-29,
+issue #33): do a context repository, an automatic memory or repo-memory beat
+searching a company's ordinary records? Pilot cases and harness are built; no
+model has been called.
+
 [Policy-routing study](experiments/policy-routing/README.md) (2026-10-16,
 issue #5) adds a synthetic cross-repository default/exception task and a
 frozen-input, per-trial MCP collection path. The ordinary-document baseline

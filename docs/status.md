@@ -188,5 +188,11 @@ patent filing. The plan is #38.
    - **#33 timing case study** — descriptive, per case; 141 agentic trials;
      marker scanner and leak-checked checkouts built.
 
+10. **Company memory study** (#33, 2026-12-29) — draft
+    [protocol](../research/experiments/org-memory/PROTOCOL.md) with 12 pilot
+    cases across six invented repositories, four working arms, scoring and
+    analysis. Tests finding, updating and reusing rules across teams against
+    searchable records. No model called.
+
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).
