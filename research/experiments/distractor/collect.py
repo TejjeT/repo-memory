@@ -2,25 +2,27 @@
 
     python collect.py prepare OUT --cases CASES.jsonl --model NAME \\
         --settings '{"effort": "medium", "max_tokens": 2048}' \\
-        --worker-command '["/abs/python", "/abs/adapter.py"]' [--schedule-seed N] [--timeout S]
+        --worker-command '["/abs/python", "/abs/adapter.py", ...]' [--schedule-seed N] [--timeout S]
     python collect.py run OUT [--limit N]
     python collect.py score OUT
     python collect.py gate OUT
 
-The worker command is a provider adapter (``adapter_anthropic.py`` is one). For
+The worker command is a provider adapter (``adapter_claude_code.py`` is one). For
 each scheduled case it is started once, receives one JSON object on stdin,
 
-    {"case_id": "...", "prompt": "...", "model": "...", "settings": {...}}
+    {"case_id": "...", "prompt": "...", "model": "...", "settings": {...},
+     "timeout_seconds": N}
 
 and must print one JSON object on stdout,
 
     {"answer": "..." or null, "model": "<provider-reported model or null>",
      "usage": {...} or null, "stop_reason": "..." or null, "error": "..." or null,
-     "provider_request": "<raw body>", "provider_response": "<raw body>"}
+     "provider_response": "<raw output>"}
 
-``answer`` is null when the provider did not finish an answer; ``stop_reason``
-or ``error`` says why. Model and settings are frozen in the manifest and passed
-through, so the adapter holds no configuration of its own.
+Any further fields are kept in the receipt. ``answer`` is null when the provider
+did not finish an answer; ``stop_reason`` or ``error`` says why. Model and
+settings are frozen in the manifest and passed through, so the adapter holds no
+configuration of its own.
 
 Credentials stay in the adapter's own environment, never in argv or in files
 written here; adapters must not print them. Evidence rules (PROTOCOL.md): the
@@ -29,6 +31,10 @@ collection; every case is attempted at most once, in the recorded random order;
 a receipt is written when the response is captured and never afterwards; a case
 started without a receipt is incomplete and counts as no response; inputs or
 code that change after ``prepare`` stop collection and scoring.
+
+Two failed calls in a row (timeout, provider error or worker failure) stop the
+run, so that a usage limit or an outage does not use up the remaining cases.
+Running it again continues with cases not yet issued.
 
 ``gate`` applies the pilot gate of PROTOCOL.md and exits 1 if it fails.
 """
@@ -63,6 +69,8 @@ FROZEN = ("cases.jsonl", "prompts.jsonl", "schedule.json")
 MAX_FORMAT_ERROR_RATE = 0.05
 MAX_HARNESS_FAILURES = 1
 MAX_CONTROL_ERROR_SPREAD = 1
+STOP_AFTER_FAILED_CALLS = 2
+FAILED_CALLS = ("timeout", "worker-failed", "provider-error")
 HARNESS_OUTCOMES = ("incomplete", "timeout", "worker-failed", "provider-error", "truncated")
 PROMPT = (
     "You are given engineering documents retrieved for a question. Use only these\n"
@@ -80,7 +88,8 @@ def sha256(data: bytes) -> str:
 
 
 def file_hash(path: Path) -> str:
-    return sha256(path.read_bytes())
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -209,7 +218,7 @@ def run(out: Path, limit: int | None = None) -> dict:
     manifest, digest = verify(out)
     prompts = {row["case_id"]: row["prompt"] for row in read_jsonl(out / "prompts.jsonl")}
     schedule = json.loads((out / "schedule.json").read_text(encoding="utf-8"))
-    attempted = 0
+    attempted = failed_in_a_row = 0
     for case_id in schedule:
         if limit is not None and attempted >= limit:
             break
@@ -223,6 +232,7 @@ def run(out: Path, limit: int | None = None) -> dict:
                 "prompt": prompts[case_id],
                 "model": manifest["model"],
                 "settings": manifest["settings"],
+                "timeout_seconds": manifest["timeout_seconds"],
             }
         ).encode()
         write_new(out / "started" / case_id, now() + "\n")
@@ -263,6 +273,9 @@ def run(out: Path, limit: int | None = None) -> dict:
             "error": parsed.get("error"),
         }
         write_new(out / "receipts" / f"{case_id}.json", json.dumps(receipt, indent=1) + "\n")
+        failed_in_a_row = failed_in_a_row + 1 if outcome(receipt) in FAILED_CALLS else 0
+        if failed_in_a_row == STOP_AFTER_FAILED_CALLS:
+            return {"attempted": attempted, "stopped": receipt["error"] or outcome(receipt)}
     return {"attempted": attempted}
 
 

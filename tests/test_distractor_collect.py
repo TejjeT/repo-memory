@@ -6,14 +6,16 @@ is trial evidence.
 
 import importlib.util
 import json
+import shutil
 import sys
 import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
 HERE = Path(__file__).resolve().parents[1] / "research/experiments/distractor"
+ADAPTER = HERE / "adapter_claude_code.py"
 
 
 @pytest.fixture(scope="module")
@@ -259,85 +261,172 @@ def test_dated_snapshots_match_the_declared_model(collect):
     assert not collect.same_model("claude-x-1", None)
 
 
+def test_run_stops_after_two_failed_calls_and_can_continue(collect, tmp_path):
+    out = tmp_path / "study"
+    flag = tmp_path / "limit"
+    flag.write_text("")
+    body = (
+        "import os\n"
+        f"failed = os.path.exists({str(flag)!r})\n"
+        "reply = {'answer': None, 'error': 'usage limit'} if failed else {'answer': 'v7'}\n"
+        "print(json.dumps(reply))"
+    )
+    cases_path = write_cases(tmp_path, [case(f"c{i}") for i in range(5)])
+    collect.prepare(out, cases_path, "m", worker(tmp_path, body), 1, 30, SETTINGS)
+    assert collect.run(out) == {"attempted": 2, "stopped": "usage limit"}
+    flag.unlink()
+    assert collect.run(out) == {"attempted": 3}
+
+
+@pytest.fixture(scope="module")
+def adapter():
+    spec = importlib.util.spec_from_file_location("claude_adapter", ADAPTER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def stream(*, text="v7", stop_reason="end_turn", turns=1, tools=(), **final):
+    message = {
+        "model": "claude-sonnet-5-6",
+        "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": text}],
+    }
+    result = {
+        "type": "result",
+        "terminal_reason": "budget_exhausted",
+        "stop_reason": stop_reason,
+        "num_turns": turns,
+        "total_cost_usd": 0.001,
+        "modelUsage": {"claude-sonnet-5-6": {"outputTokens": 5}},
+        **final,
+    }
+    init = {"type": "system", "subtype": "init", "tools": list(tools), "claude_code_version": "1"}
+    events = [init, {"type": "assistant", "message": message}, result]
+    return "\n".join(json.dumps(event) for event in events)
+
+
+def test_adapter_reads_only_a_finished_single_answer(adapter):
+    assert adapter.interpret(stream())["answer"] == "v7"
+    for stop_reason in ("max_tokens", "refusal"):
+        cut = adapter.interpret(stream(stop_reason=stop_reason))
+        assert (cut["answer"], cut["error"], cut["stop_reason"]) == (None, None, stop_reason)
+    for bad in (
+        stream(turns=2),
+        stream(tools=["Bash"]),
+        stream(terminal_reason="api_error", result="API Error: 529"),
+        "",
+    ):
+        reply = adapter.interpret(bad)
+        assert reply["answer"] is None and reply["error"]
+
+
+def test_adapter_drops_variables_that_could_redirect_the_run(adapter, monkeypatch):
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_EFFORT_LEVEL"):
+        monkeypatch.setenv(name, "elsewhere")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", "kept")
+    env = adapter.environment(2048)
+    assert "elsewhere" not in env.values()
+    assert env["CLAUDE_CONFIG_DIR"] == "kept"
+    assert env["CLAUDE_CODE_MAX_RETRIES"] == "0"
+    assert env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "2048"
+
+
 @pytest.fixture
-def fake_api(monkeypatch):
+def fake_api():
     """A local stand-in for the Claude API. No request leaves the machine."""
 
-    state = {"requests": [], "status": 200, "reply": {}}
+    state = {"requests": [], "stop_reason": "end_turn"}
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
-            state["requests"].append(self.rfile.read(int(self.headers["content-length"])))
-            body = json.dumps(state["reply"]).encode()
-            self.send_response(state["status"])
-            self.send_header("content-type", "application/json")
-            self.send_header("content-length", str(len(body)))
+            body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            state["requests"].append(body)
+            if state["stop_reason"] is None:
+                error = {"type": "error", "error": {"type": "overloaded_error", "message": "x"}}
+                return self.reply(529, "application/json", json.dumps(error))
+            start = {
+                "id": "msg_test",
+                "type": "message",
+                "role": "assistant",
+                "model": body["model"],
+                "content": [],
+                "stop_reason": None,
+                "stop_sequence": None,
+                "usage": {"input_tokens": 10, "output_tokens": 1},
+            }
+            delta = {"stop_reason": state["stop_reason"], "stop_sequence": None}
+            events = [
+                {"type": "message_start", "message": start},
+                {
+                    "type": "content_block_start",
+                    "index": 0,
+                    "content_block": {"type": "text", "text": ""},
+                },
+                {
+                    "type": "content_block_delta",
+                    "index": 0,
+                    "delta": {"type": "text_delta", "text": "v7"},
+                },
+                {"type": "content_block_stop", "index": 0},
+                {"type": "message_delta", "delta": delta, "usage": {"output_tokens": 5}},
+                {"type": "message_stop"},
+            ]
+            text = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events)
+            return self.reply(200, "text/event-stream", text)
+
+        def reply(self, status, kind, text):
+            self.send_response(status)
+            self.send_header("content-type", kind)
+            self.send_header("content-length", str(len(text)))
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(text.encode())
 
         def log_message(self, *args):
             pass
 
-    server = HTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("ANTHROPIC_BASE_URL", f"http://127.0.0.1:{server.server_port}")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-only-credential")
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    state["url"] = f"http://127.0.0.1:{server.server_port}"
     yield state
     server.shutdown()
     server.server_close()
 
 
-def api_message(text, stop_reason="end_turn"):
-    return {
-        "id": "msg_test",
-        "type": "message",
-        "role": "assistant",
-        "model": "claude-sonnet-5-6",
-        "content": [
-            {"type": "thinking", "thinking": "", "signature": "s"},
-            {"type": "text", "text": text},
-        ],
-        "stop_reason": stop_reason,
-        "stop_sequence": None,
-        "usage": {"input_tokens": 10, "output_tokens": 5},
+@pytest.mark.skipif(shutil.which("claude") is None, reason="Claude Code is not installed")
+def test_installed_claude_code_sends_exactly_one_plain_request(adapter, fake_api, tmp_path):
+    """Run this before a pilot: it checks the installed version without a model call."""
+
+    env = adapter.environment(2048) | {
+        "ANTHROPIC_BASE_URL": fake_api["url"],
+        "ANTHROPIC_API_KEY": "test-only-credential",
+        "CLAUDE_CONFIG_DIR": str(tmp_path / "config"),
+        "NO_PROXY": "127.0.0.1",
     }
+    request = {
+        "prompt": "Which value?",
+        "model": "claude-sonnet-5-6",
+        "settings": SETTINGS,
+        "timeout_seconds": 70,
+    }
+    for stop_reason, answer in (("end_turn", "v7"), ("max_tokens", None), ("refusal", None)):
+        fake_api["stop_reason"] = stop_reason
+        fake_api["requests"].clear()
+        reply = adapter.call(request, shutil.which("claude"), env)
+        assert (reply["answer"], reply["stop_reason"]) == (answer, stop_reason), reply
+        (sent,) = fake_api["requests"]
+        assert reply["usage"]["claude-sonnet-5-6"]["outputTokens"] == 5
+        assert sent["model"] == "claude-sonnet-5-6"
+        assert sent["max_tokens"] == 2048
+        assert sent["output_config"] == {"effort": "medium"}
+        assert not sent.get("tools")
+        (user,) = [m["content"] for m in sent["messages"] if m["role"] == "user"]
+        assert user == "Which value?" or [block["text"] for block in user] == ["Which value?"]
+        # The context Claude Code adds by itself must stay small and known.
+        added = json.dumps([sent["system"], [m for m in sent["messages"] if m["role"] != "user"]])
+        assert "# Environment" in added and len(added) < 3000
 
-
-def run_adapter(collect, tmp_path, name):
-    out = tmp_path / name
-    command = [sys.executable, str(HERE / "adapter_anthropic.py")]
-    cases_path = write_cases(tmp_path, [case("c1")])
-    collect.prepare(out, cases_path, "claude-sonnet-5-6", command, 1, 60, SETTINGS)
-    collect.run(out)
-    text = (out / "receipts" / "c1.json").read_text()
-    assert "test-only-credential" not in text
-    return json.loads(text), collect.score(out)["collection"]["outcomes"]
-
-
-def test_anthropic_adapter_keeps_the_raw_exchange(collect, tmp_path, fake_api):
-    fake_api["reply"] = api_message("v7")
-    receipt, outcomes = run_adapter(collect, tmp_path, "study")
-
-    assert receipt["answer"] == "v7", receipt["stderr"]
-    assert outcomes == {"answered": 1}
-    (sent,) = fake_api["requests"]
-    raw = json.loads(receipt["stdout"])
-    assert raw["provider_request"] == sent.decode()
-    assert json.loads(raw["provider_response"]) == fake_api["reply"]
-    body = json.loads(sent)
-    assert body["output_config"] == {"effort": "medium"} and body["max_tokens"] == 2048
-    assert "temperature" not in body
-
-
-def test_anthropic_adapter_never_retries_and_names_failures(collect, tmp_path, fake_api):
-    fake_api["reply"] = api_message("v", stop_reason="max_tokens")
-    assert run_adapter(collect, tmp_path, "cut")[1] == {"truncated": 1}
-    fake_api["reply"] = api_message("", stop_reason="refusal")
-    assert run_adapter(collect, tmp_path, "refused")[1] == {"refused": 1}
-
-    fake_api.update(status=529, reply={"type": "error", "error": {"type": "overloaded_error"}})
+    fake_api["stop_reason"] = None
     fake_api["requests"].clear()
-    receipt, outcomes = run_adapter(collect, tmp_path, "overloaded")
-    assert outcomes == {"provider-error": 1} and "529" in receipt["error"]
+    reply = adapter.call(request, shutil.which("claude"), env)
+    assert reply["answer"] is None and "529" in reply["error"]
     assert len(fake_api["requests"]) == 1

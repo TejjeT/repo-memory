@@ -1,17 +1,18 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.3 (2026-12-28). Not frozen; do not collect counted runs.**
-The pilot is planned for Claude Sonnet 5.6 and waits for the maintainer's
-approval to spend. Before freezing, the pilot gate must pass and the open items
+**Status: DRAFT v0.4 (2026-12-29). Not frozen; do not collect counted runs.**
+The pilot is planned for Claude Sonnet 5.6, run through the maintainer's
+signed-in Claude Code, and waits for the maintainer's go-ahead. Before freezing, the pilot gate must pass and the open items
 under "Not decided yet" must be closed. Written 2026-12-03; design decisions
 recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
-sampling settings and pilot gate revised 2026-12-28. No model has been called. Numbers below are design
+sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
+channel 2026-12-29. No model has been called. Numbers below are design
 targets, not results.
 
 Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
 (mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts,
-pilot gate), [`adapter_anthropic.py`](adapter_anthropic.py) (one Claude API
-request per case), `tests/test_distractor_cases.py`,
+pilot gate), [`adapter_claude_code.py`](adapter_claude_code.py) (one Claude
+Code request per case), `tests/test_distractor_cases.py`,
 `tests/test_distractor_collect.py`.
 
 ## Question
@@ -271,8 +272,41 @@ out thinking, which is billed as output. The output limit bounds the pilot at
 220 × 2,048 = 450,560 output tokens. At the
 [published price](https://platform.claude.com/docs/en/about-claude/pricing) of
 $2 / $10 per million input / output tokens (read 2026-12-28), and a cautious two
-characters per token, the pilot costs at most about $4.76. Actual use is
+characters per token, the pilot costs at most about $4.76 as plain API requests. Actual use is
 unknown until the pilot reports it.
+
+### Running through Claude Code
+
+The maintainer chose on 2026-12-29 to run the pilot through the Claude Code
+already signed in on their computer instead of an API key. The adapter was
+checked against a local stand-in server with Claude Code 2.1.358; no model was
+called.
+
+| Requirement | Through Claude Code |
+|---|---|
+| Model, `medium` effort, 2,048 output tokens | Held; seen in the request |
+| No tools, project instructions, memory or MCP servers | Held; seen in the request |
+| One request per case, no retries | Held. Claude Code normally sends up to three more requests after a cut-off answer and one more after a refusal. A budget below the price of one request stops it after the first |
+| Reported model, stop reason and usage | Held; read from its output |
+| Prompt sent alone | **Not held.** Claude Code adds a one-line identity and an environment note: working directory, operating system, date, model name and general cautions |
+| Exact request body in the receipt | **Not held.** Claude Code does not report it. The receipt keeps the prompt, command line, settings, version and full output stream |
+
+The added text is the same in every arm, so it does not favour one, but it can
+shift all error rates. Results therefore describe Claude Sonnet 5.6 inside Claude
+Code, not the bare model. To keep the text constant, every case runs in the same
+empty directory, and a run should start and finish on one date. The manifest
+hashes the `claude` executable, so an update stops the run. The test
+`test_installed_claude_code_sends_exactly_one_plain_request` repeats the check
+above for whichever version is installed; run it on the collecting computer
+before the pilot.
+
+Usage counts against the maintainer's Claude plan
+([support article](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan),
+read 2026-12-29), so a dollar ceiling does not apply. The bound is 220 requests
+and 450,560 output tokens. At API list prices, with the added text, that is at
+most about $5.05. Past the plan's limit, requests can be billed only if usage
+credits are turned on. Two failed calls in a row stop the run, so reaching a
+limit does not use up the remaining cases; a later `run` continues with them.
 
 ## Pilot and freeze gate
 
@@ -316,8 +350,8 @@ implemented for single-call cases by [`collect.py`](collect.py):
 - **Randomized schedule:** all (case, arm) rows shuffled with a fixed seed
   recorded in the manifest. Each row is one fresh model session with no
   history.
-- **Capture-time receipts:** per case, the exact request and response bodies
-  (never headers, which carry the credential), stop reason, error text,
+- **Capture-time receipts:** per case, the exact prompt and the adapter's full output
+  (never the credential), stop reason, error text,
   timestamps and any provider-reported model/version and usage, hashed when
   captured and bound to the manifest. A receipt is never written after the
   fact; a missing receipt is `no-response`.
@@ -393,7 +427,7 @@ Design choices that follow from recent work:
 ## Not decided yet
 
 - **Small model** for the secondary analysis.
-- **Budget:** approval to spend on the pilot, then a ceiling for the full study
+- **Budget:** go-ahead for the pilot, then a usage limit for the full study
   and whether the oracle arm is kept there (880 of 4,400 calls).
 - **Analysis code:** the cluster bootstrap, trend test and Holm correction are
   specified above but not written, and `score.py` does not yet split results by
