@@ -405,7 +405,8 @@ CASES = (
         id="reuse-meridian", kind="reuse", repository="ledger", module="meridian.py",
         decision="D-MERIDIAN", needles=("continental", "trailing", "1.234,50"),
         prompt="""Implement parse_amount in meridian.py. It reads one amount from a Meridian
-            partner statement and returns it in cents.""",
+            partner statement and returns it in cents. Whole amounts can come without
+            decimals, such as 12.""",
         starter='''
             """Meridian partner statements."""
 

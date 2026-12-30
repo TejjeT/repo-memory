@@ -192,7 +192,10 @@ patent filing. The plan is #38.
     [protocol](../research/experiments/org-memory/PROTOCOL.md) with 12 pilot
     cases across six invented repositories, four working arms, scoring and
     analysis. Tests finding, updating and reusing rules across teams against
-    searchable records. No model called.
+    searchable records. [Pilot 1](../research/experiments/org-memory/results/PILOT-1.md)
+    (2026-12-30, 96 trials): code only 0/18; records, context repository and
+    repo-memory 16/18 each. Search alone was too strong for the cases to
+    separate them, so harder cases are needed before the main stage.
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).

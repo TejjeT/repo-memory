@@ -1,7 +1,8 @@
 # Does company memory help? Protocol (Draft)
 
-Extends issue #33. **Status: DRAFT v0.1, 2026-12-29. Not frozen; no model has
-been called.** The maintainer's goal, in their words: determine the
+Extends issue #33. **Status: DRAFT v0.2, 2026-12-30. Not frozen.** Pilot 1
+ran on v0.1 and [failed the `records` gate](results/PILOT-1.md): plain search
+already solves these cases, so stage 2 needs harder ones. The maintainer's goal, in their words: determine the
 effectiveness of long-term memory and context repositories for enterprises.
 
 ## 1. What is already known, and what is not
@@ -121,7 +122,9 @@ are described, not tested.
 Cost uses $0.45 to $2.00 per trial: Hindsight's published figure for Claude
 Code on small fixes ($0.445), up to this project's estimate for VibeMemBench on
 Claude Sonnet 5.6. These cases are smaller, so the low end is more likely. That
-is a guess until the pilot measures it. Hindsight's own model calls are extra.
+is a guess until the pilot measures it. **Measured in pilot 1: $0.035 per trial,
+$3.38 in total**, so the stage 2 figure above is probably far too high; harder
+cases will cost more than these. Hindsight's own model calls are extra.
 
 These are API list prices. Run through a signed-in Claude Code, the pilot is not
 billed per call: it counts against the account's plan limits
@@ -162,7 +165,8 @@ time. It needs a company willing to take part.
 
 ## 8. Before any model is called
 
-- [ ] Maintainer approves the spend and the model.
+- [x] Maintainer approved one pilot of up to $100 (2026-12-30). Any further run
+      needs a new approval.
 - [x] **Isolation and worker.** `worker_claude_code.py` runs each trial in the
       signed-in Claude Code with file tools only, confined to the trial folder.
       A test drives the installed Claude Code (2.1.358) with a local stand-in
@@ -170,7 +174,8 @@ time. It needs a company willing to take part.
       refused, while the records, the memory tools and the edit work. The agent
       therefore cannot run code or tests, in any arm. Other agents need their
       own check.
-- [ ] Rerun that test on the computer that will run the pilot. It is skipped
+- [x] Rerun that test on the computer that will run the pilot (passed
+      2026-12-30). It is skipped
       where Claude Code is not installed, as in CI.
 - [ ] Maintainer reviews the 12 cases, the 10-point threshold and the gates.
 - [ ] Freeze: record this file's hash. `run.py` already refuses to run or score
