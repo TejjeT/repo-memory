@@ -35,6 +35,15 @@ def normalize(answer: str) -> str:
     return " ".join(sorted({p for p in parts if p}))
 
 
+def is_bare(answer: object) -> bool:
+    """True if the answer is only vN/gN values, the one format scoring can credit."""
+
+    if not isinstance(answer, str):
+        return False
+    tokens = normalize(answer).split()
+    return bool(tokens) and all(VALUE.fullmatch(token) for token in tokens)
+
+
 def classify(case: dict, answer: str | None) -> str:
     """Return "correct" or one of ERRORS."""
 
