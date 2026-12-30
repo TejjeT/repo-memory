@@ -183,7 +183,8 @@ def test_adapter_changed_during_a_run_stops_before_the_next_case(collect, tmp_pa
 
 def test_unhashable_or_missing_workers_are_refused(collect, tmp_path):
     cases_path = write_cases(tmp_path, [case("c1")])
-    for command in ([sys.executable, "-m", "adapter"], [sys.executable, "/no/such/adapter.py"]):
+    missing = str(tmp_path / "missing.py")
+    for command in ([sys.executable, "-m", "adapter"], [sys.executable, missing]):
         with pytest.raises(SystemExit):
             collect.prepare(tmp_path / "s", cases_path, "m", command, 1, 30, SETTINGS)
 

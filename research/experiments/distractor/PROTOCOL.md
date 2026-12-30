@@ -1,12 +1,11 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.4 (2026-12-29). Not frozen; do not collect counted runs.**
-The pilot is planned for Claude Sonnet 5.6, run through the maintainer's
-signed-in Claude Code, and waits for the maintainer's go-ahead. Before freezing, the pilot gate must pass and the open items
-under "Not decided yet" must be closed. Written 2026-12-03; design decisions
+**Status: DRAFT v0.5 (2026-12-30). Not frozen; do not collect counted runs.**
+The pilot on Claude Sonnet 5.6 passed its gate on 2026-12-30 ("Pilot record"
+below). Before freezing, the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
 recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
 sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
-channel 2026-12-29. No model has been called. Numbers below are design
+channel 2026-12-29. Apart from the pilot record, numbers below are design
 targets, not results.
 
 Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
@@ -336,6 +335,38 @@ seed and record both pilots here. Then freeze: commit this file, record its
 hash and the cases file hashes in the `collect.py` manifest, and change the
 status line to FROZEN.
 
+### Pilot record (2026-12-30)
+
+Not a counted result. Seed 9, K = 2, 220 calls, run once at commit `c1120a9`
+through Claude Code 2.1.358 on the maintainer's Windows computer under their
+plan login, 00:05 to 00:12 US Eastern. Receipts stay on that computer.
+
+| Gate check | Observed | Pass |
+|---|---|---|
+| complete | 220 issued, 220 receipted | yes |
+| format | 0 malformed answers in every arm | yes |
+| harness | 0 failures | yes |
+| controls | 0 errors in every arm | yes |
+| model | `claude-sonnet-5-6` in all 220 | yes |
+
+Correct answers: 44 of 44 in `L4`, `L4P`, `RM` and `oracle`; 32 of 44 in `L5`.
+All 12 `L5` misses are `complement` items whose delivery lacked a required
+value. The model returned the value it was given. `RM` and `oracle`, whose
+prompts are identical, agreed on all 44 items.
+
+Usage: 245,082 input and 9,389 output tokens, 8,365 of them thinking; $0.58 at
+list price. The full proposal has 20 times as many calls: about 4.9 million
+input and 190,000 output tokens, $11.70 at list price, for one model.
+
+What this suggests for the design (interpretation): with no `L4` errors in 36
+typed items from six base queries, these short, explicit documents may be too
+easy for this model to show a difference. The sample cannot exclude a small
+effect. An "adequate" outcome in the full study would hold for documents this
+easy only (see "Threats to validity").
+
+One collector test failed on Windows before the run because it used a
+Linux-only path. The behaviour it checks was not affected, and the test is fixed.
+
 ## Randomization, blinding and evidence
 
 Reuse the [policy-routing](../policy-routing/README.md) evidence standard,
@@ -427,12 +458,13 @@ Design choices that follow from recent work:
 ## Not decided yet
 
 - **Small model** for the secondary analysis.
-- **Budget:** go-ahead for the pilot, then a usage limit for the full study
+- **Budget:** go-ahead and a usage limit for the full study
   and whether the oracle arm is kept there (880 of 4,400 calls).
 - **Analysis code:** the cluster bootstrap, trend test and Holm correction are
   specified above but not written, and `score.py` does not yet split results by
   status-in-text. Both are needed before freezing.
 - **Protocol hash:** `collect.py` does not yet record this file's hash.
-- Final prompt wording and rendering, settled by the pilot gate.
+- **Difficulty:** whether to keep these documents, given that the pilot showed no
+  `L4` errors. The prompt wording and rendering passed the gate unchanged.
 - Later, separate studies: off-topic retrieval noise; calibrated instead of
   balanced case frequencies; stale exposure under restriction (#44).
