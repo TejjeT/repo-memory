@@ -97,3 +97,6 @@ assesses what this and the earlier ties mean for papers and patents.
   [external benchmark study](experiments/external-benchmark/PROTOCOL.md)
   (#42) and [timing case study](experiments/org-context-timing/PROTOCOL.md)
   (#33).
+- [Do published memory results still hold?](experiments/published-memory-claims/README.md)
+  (2026-12-31, no model called): how Hindsight, Mem0 and Zep showed value, a
+  re-analysis of Hindsight's published answers, and proposed replications.
