@@ -1,6 +1,6 @@
 """Prepare, run and score a batch.
 
-    python run.py prepare OUT --repeats 2 --seed 1 [--lag-days 90 --kinds change]
+    python run.py prepare OUT --set pilot-2 --background 1000 --repeats 2 --seed 2
     python run.py run OUT --worker-command '["/path/to/worker"]' --stop-usd 100
     python run.py score OUT
 
@@ -29,12 +29,13 @@ import subprocess
 import time
 from pathlib import Path
 
-from cases import BY_ID, CASES
+from hard_cases import BY_ID, SETS
 from score import score
 from workspace import ARMS, HERE, build
 
-FROZEN = ("org.py", "cases.py", "workspace.py", "memory_server.py", "score.py", "run.py",
-          "analyze.py", "worker_claude_code.py", "PROTOCOL.md")
+FROZEN = ("org.py", "cases.py", "hard_org.py", "hard_cases.py", "workspace.py",
+          "memory_server.py", "score.py", "run.py", "analyze.py",
+          "worker_claude_code.py", "PROTOCOL.md")
 PAUSE = 75
 
 
@@ -48,10 +49,10 @@ def _dump(path: Path, value: object) -> None:
 
 
 def prepare(out: Path, *, repeats: int, seed: int, arms=ARMS, kinds=None, lag_days: int = 0,
-            background: int = 150) -> dict:
+            background: int = 150, cases: str = "pilot-1") -> dict:
     if out.exists():
         raise SystemExit(f"{out} exists; choose a new folder")
-    chosen = [c for c in CASES if kinds is None or c.kind in kinds]
+    chosen = [c for c in SETS[cases] if kinds is None or c.kind in kinds]
     schedule = [(c.id, arm, i) for c in chosen for arm in arms for i in range(repeats)]
     random.Random(seed).shuffle(schedule)
     trials = []
@@ -60,8 +61,8 @@ def prepare(out: Path, *, repeats: int, seed: int, arms=ARMS, kinds=None, lag_da
         build(BY_ID[case_id], arm, out / "work" / name, out / "private" / name,
               lag_days=lag_days, background=background)
         trials.append({"trial": name, "case": case_id, "arm": arm, "repeat": i})
-    manifest = {"seed": seed, "repeats": repeats, "lag_days": lag_days, "background": background,
-                "files": hashes(), "trials": trials}
+    manifest = {"set": cases, "seed": seed, "repeats": repeats, "lag_days": lag_days,
+                "background": background, "files": hashes(), "trials": trials}
     _dump(out / "manifest.json", manifest)
     return manifest
 
@@ -152,9 +153,10 @@ def main() -> None:
     p.add_argument("--repeats", type=int, required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--arms", nargs="+", choices=ARMS, default=list(ARMS))
-    p.add_argument("--kinds", nargs="+", choices=sorted({c.kind for c in CASES}))
+    p.add_argument("--kinds", nargs="+", choices=sorted({c.kind for c in BY_ID.values()}))
     p.add_argument("--lag-days", type=int, default=0)
     p.add_argument("--background", type=int, default=150)
+    p.add_argument("--set", dest="cases", choices=sorted(SETS), default="pilot-1")
     p = sub.add_parser("run")
     p.add_argument("out", type=Path)
     p.add_argument("--worker-command", type=json.loads, required=True)
@@ -165,7 +167,7 @@ def main() -> None:
     a = parser.parse_args()
     if a.action == "prepare":
         made = prepare(a.out, repeats=a.repeats, seed=a.seed, arms=a.arms, kinds=a.kinds,
-                       lag_days=a.lag_days, background=a.background)
+                       lag_days=a.lag_days, background=a.background, cases=a.cases)
         print(f"{len(made['trials'])} trials prepared")
     elif a.action == "run":
         ended = run(a.out, a.worker_command, a.timeout, a.stop_usd)

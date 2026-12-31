@@ -14,7 +14,7 @@ PRIMARY = (("context-repo", "records"), ("auto-memory", "records"),
            ("repo-memory", "context-repo"))
 #: Below this many cases a batch describes itself and supports no claim.
 MIN_CASES = 40
-KNOWLEDGE = ("find", "change", "exception", "reuse")
+KNOWLEDGE = ("find", "change", "exception", "reuse", "proposal")
 
 
 def case_rates(rows: list[dict], arm: str, kinds=KNOWLEDGE) -> dict[str, float]:

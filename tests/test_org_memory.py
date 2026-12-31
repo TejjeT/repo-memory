@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 
 STUDY = Path(__file__).resolve().parents[1] / "research/experiments/org-memory"
-_NAMES = ("org", "cases", "workspace", "score", "run", "analyze", "memory_server",
-          "worker_claude_code")
+_NAMES = ("org", "cases", "hard_org", "hard_cases", "workspace", "score", "run", "analyze",
+          "memory_server", "worker_claude_code")
 
 
 @pytest.fixture(scope="module")
@@ -38,7 +38,7 @@ def _text(root: Path) -> str:
 
 def test_checks_separate_every_outcome(study, tmp_path):
     expected = {"reference": "correct", "naive": "missed_rule", "wrong_rule": "wrong_rule"}
-    for case in study.cases.CASES:
+    for case in study.hard_cases.BY_ID.values():
         for name, code in case.solutions.items():
             repo = tmp_path / case.id / name
             repo.mkdir(parents=True)
@@ -51,35 +51,38 @@ def test_checks_separate_every_outcome(study, tmp_path):
 
 
 def test_rule_cases_have_the_solutions_they_need(study):
-    for case in study.cases.CASES:
+    for case in study.hard_cases.BY_ID.values():
         if case.kind == "control":
             assert case.decision is None
             continue
         assert "naive" in case.solutions
-        assert ("wrong_rule" in case.solutions) == (case.kind in ("change", "exception"))
+        assert ("wrong_rule" in case.solutions) == (
+            case.kind in ("change", "exception", "proposal"))
 
 
 def test_answer_is_missing_from_code_and_present_in_records(study, tmp_path):
-    decisions = {d.id: d for d in study.org.DECISIONS}
-    for case in study.cases.CASES:
+    for case in study.hard_cases.BY_ID.values():
+        decisions = {d.id: d for d in case.world.decisions}
         study.workspace.build(case, "code", tmp_path / case.id, tmp_path / "p")
         seen = (_text(tmp_path / case.id) + case.prompt).lower()
         assert not [n for n in case.needles if n.lower() in seen], case.id
         if case.decision:
-            available = {r.id for r in study.org.records_as_of(case.as_of)}
+            available = {r.id for r in case.world.records_as_of(case.as_of)}
             assert set(decisions[case.decision].sources) <= available
 
 
 def test_curated_layers_only_hold_decisions_backed_by_earlier_records(study):
-    records = {r.id: r for r in study.org.AUTHORED_RECORDS}
-    for d in study.org.DECISIONS:
-        assert d.sources
-        assert all(records[s].date <= d.decided for s in d.sources), d.id
+    for world in (study.org.SMALL, study.hard_org.HARD):
+        records = {r.id: r for r in world.records}
+        assert len(records) == len(world.records)
+        for d in world.decisions:
+            assert d.sources
+            assert all(records[s].date <= d.decided for s in d.sources), d.id
 
 
 def test_nothing_from_the_study_leaks_into_a_workspace(study, tmp_path):
     for arm in study.workspace.ARMS:
-        for n, case in enumerate(study.cases.CASES):
+        for n, case in enumerate(study.hard_cases.BY_ID.values()):
             dest = tmp_path / arm / f"w{n}"
             study.workspace.build(case, arm, dest, tmp_path / arm / f"p{n}")
             text = _text(dest)
@@ -90,7 +93,7 @@ def test_nothing_from_the_study_leaks_into_a_workspace(study, tmp_path):
 
 def test_records_after_the_task_date_are_hidden(study):
     before = study.org.day("2026-05-01")
-    ids = {r.id for r in study.org.records_as_of(before)}
+    ids = {r.id for r in study.org.SMALL.records_as_of(before)}
     assert "ADR-012" in ids and "INC-241" not in ids
 
 
@@ -102,10 +105,12 @@ def _memory(study, case, tmp_path, lag_days=0):
 
 @pytest.mark.parametrize("case_id", [
     "find-amount", "find-mask", "change-capture", "change-signature", "change-fee",
-    "exception-timestamp", "exception-email", "reuse-courier", "reuse-meridian"])
+    "exception-timestamp", "exception-email", "reuse-courier", "reuse-meridian",
+    "hard-duplicate", "hard-due", "hard-wait", "hard-link", "hard-reminder", "hard-rows",
+    "hard-name", "hard-error", "hard-inactive", "hard-subject"])
 def test_both_curated_arms_deliver_the_rule_in_force(study, tmp_path, case_id):
-    case = study.cases.BY_ID[case_id]
-    decisions = {d.id: d for d in study.org.DECISIONS}
+    case = study.hard_cases.BY_ID[case_id]
+    decisions = {d.id: d for d in case.world.decisions}
     rule = decisions[case.decision]
     delivered = _memory(study, case, tmp_path)
     assert rule.id in delivered
@@ -127,6 +132,32 @@ def test_lag_leaves_the_replaced_rule_in_the_curated_layers_only(study, tmp_path
     context = _context(study, case, tmp_path, lag_days=90)
     assert "up to 4 times" in _text(context)
     assert "at most 2 times" in _text(context.parent / "records")
+
+
+def test_harder_records_need_more_than_the_first_hit(study):
+    """The replaced or refused value stays findable; what settles it is worded otherwise."""
+    world = study.hard_org.HARD
+    records = {r.id: r.text().lower() for r in world.records_as_of(study.cases.NOW, 1000)}
+    assert len(records) > 1000
+    for word, first, settles in (
+            ("payout", "ADR-112", "MIN-2606"), ("invoice", "ADR-109", "MIN-2607"),
+            ("meridian", "REV-902", "MIN-2607"), ("payment reminder", "CHAT-601", "CHAT-609"),
+            ("accent", "TCK-1533", "CHAT-615"), ("inactive", None, "INC-255")):
+        assert first is None or word in records[first]
+        assert word not in records[settles], (word, settles)
+    background = study.hard_org.background(1000)
+    assert not [r.id for r in background if "ADR-" in r.text() or "REV-" in r.text()]
+
+
+def test_memory_answer_stays_small_enough_to_read(study, tmp_path):
+    """Claude Code limits the size of a tool answer; stay well below 25,000 tokens."""
+    for n, case in enumerate(study.hard_cases.CASES):
+        study.workspace.build(case, "repo-memory", tmp_path / f"w{n}", tmp_path / f"p{n}",
+                              background=0)
+        found = study.memory_server.search(
+            tmp_path / f"p{n}/assertions.json", case.prompt, case.repository)
+        assert 30 <= len(found["assertions"]) <= 60
+        assert len(json.dumps(found)) < 60_000
 
 
 def test_memory_server_answers_over_stdio(study, tmp_path):

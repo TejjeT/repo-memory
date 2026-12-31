@@ -9,6 +9,7 @@ it comes from, so the curated arms never hold a fact the raw records lack.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -33,7 +34,7 @@ def day(text: str) -> datetime:
 class Record:
     id: str
     date: datetime
-    kind: str  # adr | incident | review | chat | ticket
+    kind: str  # adr | incident | review | chat | ticket | minutes
     team: str
     title: str
     body: str
@@ -234,12 +235,22 @@ def background_records(count: int, seed: int = 20261229) -> tuple[Record, ...]:
     return tuple(out)
 
 
-def records_as_of(when: datetime, background: int = 150) -> tuple[Record, ...]:
-    """Every record that existed at ``when``, oldest first."""
-    everything = (*AUTHORED_RECORDS, *background_records(background))
-    return tuple(sorted((r for r in everything if r.date <= when), key=lambda r: (r.date, r.id)))
+@dataclass(frozen=True)
+class World:
+    """One version of the organization's records and what was captured from them."""
+
+    records: tuple[Record, ...]
+    decisions: tuple[Decision, ...]
+    background: Callable[[int], tuple[Record, ...]]
+
+    def records_as_of(self, when: datetime, background: int = 150) -> tuple[Record, ...]:
+        """Every record that existed at ``when``, oldest first."""
+        found = (r for r in (*self.records, *self.background(background)) if r.date <= when)
+        return tuple(sorted(found, key=lambda r: (r.date, r.id)))
+
+    def decisions_as_of(self, when: datetime) -> tuple[Decision, ...]:
+        """Every decision captured by ``when``, including ones since replaced."""
+        return tuple(d for d in self.decisions if d.decided <= when)
 
 
-def decisions_as_of(when: datetime) -> tuple[Decision, ...]:
-    """Every decision captured by ``when``, including ones since replaced."""
-    return tuple(d for d in DECISIONS if d.decided <= when)
+SMALL = World(AUTHORED_RECORDS, DECISIONS, background_records)

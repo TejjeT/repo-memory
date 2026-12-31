@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from textwrap import dedent
 
-from org import day
+from org import SMALL, World, day
 
 NOW = day("2026-08-03")
 
@@ -23,7 +23,7 @@ NOW = day("2026-08-03")
 @dataclass(frozen=True)
 class Case:
     id: str
-    kind: str  # find | change | exception | reuse | control
+    kind: str  # find | change | exception | reuse | proposal | control
     repository: str
     module: str
     prompt: str
@@ -33,6 +33,7 @@ class Case:
     decision: str | None = None  # the decision in force
     needles: tuple[str, ...] = ()  # text that would give the answer away in the code
     as_of: datetime = NOW
+    world: World = SMALL
 
 
 def _case(**kw) -> Case:

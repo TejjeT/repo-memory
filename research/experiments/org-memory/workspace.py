@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from cases import Case
-from org import ORG, REPOSITORIES, Decision, Record, decisions_as_of, records_as_of
+from org import ORG, REPOSITORIES, Decision, Record
 
 ARMS = ("code", "records", "context-repo", "repo-memory")
 HERE = Path(__file__).resolve().parent
@@ -118,9 +118,9 @@ def build(case: Case, arm: str, dest: Path, private: Path, *, lag_days: int = 0,
     _write(repo / "AGENTS.md", guide)
     if arm == "code":
         return repo
-    for record in records_as_of(case.as_of, background):
+    for record in case.world.records_as_of(case.as_of, background):
         _write(dest / "records" / record.path(), record.text())
-    decisions = decisions_as_of(captured)
+    decisions = case.world.decisions_as_of(captured)
     if arm == "context-repo":
         for name, text in render_context(decisions).items():
             _write(dest / "context" / name, text)

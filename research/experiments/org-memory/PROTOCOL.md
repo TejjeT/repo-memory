@@ -1,8 +1,8 @@
 # Does company memory help? Protocol (Draft)
 
-Extends issue #33. **Status: DRAFT v0.2, 2026-12-30. Not frozen.** Pilot 1
+Extends issue #33. **Status: DRAFT v0.3, 2026-12-31. Not frozen.** Pilot 1
 ran on v0.1 and [failed the `records` gate](results/PILOT-1.md): plain search
-already solves these cases, so stage 2 needs harder ones. The maintainer's goal, in their words: determine the
+already solves these cases. Pilot 2 (section 4a) uses harder ones. The maintainer's goal, in their words: determine the
 effectiveness of long-term memory and context repositories for enterprises.
 
 ## 1. What is already known, and what is not
@@ -95,6 +95,30 @@ as they stood 90 days earlier while the raw records stay current. Comparing a
 lagged and a current batch on `change` cases measures what neglected memory
 costs. This is reported beside claim 1, not mixed into it.
 
+## 4a. Pilot 2: harder records
+
+Written before pilot 2 ran. Same arms, gates and agent; 12 new cases (10 rule
+cases, 2 controls) in a larger version of the organization (`hard_org.py`,
+`hard_cases.py`): about 1,130 records and 98 unrelated rules. 41 or 42 rules are
+in force for any one repository.
+
+| What makes search hard | Cases |
+|---|---|
+| The rule was changed in minutes or an incident that name only the old document's ID | 4 |
+| A later message proposes another value; a separate record turns it down | 2 |
+| An exception ended, or exists, and the general rule does not say so | 2 |
+| The record uses other words than the task | 2 |
+
+Every rule can still be worked out from the records alone, and tests check that
+the obvious search word finds the outdated record but not the one that settles it.
+
+**What pilot 2 can show.** Whether search leaves room to improve when records
+are like this, and whether curated layers use that room.
+**What it cannot show.** How common such records are in a real company. The
+cases were built to be hard for search, by the same author who wrote perfect
+curated entries, so a gain here is close to a best case for curation. It has 10
+rule cases, so it still supports no verdict on the claims.
+
 ## 5. Measures
 
 - **Primary:** share of assigned trials that are `correct`. Timeouts, crashes
@@ -167,6 +191,7 @@ time. It needs a company willing to take part.
 
 - [x] Maintainer approved one pilot of up to $100 (2026-12-30). Any further run
       needs a new approval.
+- [x] Maintainer approved pilot 2 of up to $25 (2026-12-31).
 - [x] **Isolation and worker.** `worker_claude_code.py` runs each trial in the
       signed-in Claude Code with file tools only, confined to the trial folder.
       A test drives the installed Claude Code (2.1.358) with a local stand-in
@@ -185,7 +210,7 @@ time. It needs a company willing to take part.
 
 ```bash
 cd research/experiments/org-memory
-python run.py prepare /tmp/pilot --repeats 2 --seed 1
+python run.py prepare /tmp/pilot --set pilot-2 --background 1000 --repeats 2 --seed 2
 python run.py run /tmp/pilot --stop-usd 100 \
   --worker-command '["/abs/python", "/abs/worker_claude_code.py", "/abs/claude"]'
 python run.py score /tmp/pilot
