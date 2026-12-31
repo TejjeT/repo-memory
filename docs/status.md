@@ -198,6 +198,8 @@ patent filing. The plan is #38.
     separate them. [Pilot 2](../research/experiments/org-memory/results/PILOT-2.md)
     (2026-12-31, 96 trials, messier records): 0/20 against 20/20 for each of the
     three. Search left curation nothing to add for Claude Sonnet 5.6.
+    Next is a [draft plan](../research/experiments/public-records/PROTOCOL.md)
+    on GitLab's real merge requests and guidelines; no model called.
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).
