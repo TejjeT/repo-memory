@@ -3,7 +3,7 @@
 **Status: FROZEN v1.0 (2026-12-31), before any counted call.** The maintainer chose
 the reduced counted study on 2026-12-31; its calls still need a separate
 go-ahead. Any later change is a deviation and must be listed in the results.
-Three draft pilots came first ("Pilot record" sections); their seeds are not
+Four 220-call pilots came first ("Pilot record" sections); their seeds are not
 reused and their answers are not counted. Written 2026-12-03. Numbers outside the
 pilot records are design targets, not results.
 

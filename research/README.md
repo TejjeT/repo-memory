@@ -92,8 +92,9 @@ assesses what this and the earlier ties mean for papers and patents.
   (MemDev-Bench, arXiv 2610.27524).
 - [Access-aware resolution survey](access-aware-resolution/survey.md) (#44):
   the freshness versus non-interference trade-off is long established.
-- Protocols, none frozen and no model called:
-  [distractor experiment](experiments/distractor/PROTOCOL.md) (#43),
+- Protocols without counted results:
+  [distractor experiment](experiments/distractor/PROTOCOL.md) (#43, frozen,
+  piloted),
   [external benchmark study](experiments/external-benchmark/PROTOCOL.md)
   (#42) and [timing case study](experiments/org-context-timing/PROTOCOL.md)
   (#33).
