@@ -1,6 +1,6 @@
 """Generate distractor-sensitivity cases from the delivery-ablation world.
 
-DRAFT for issue #43; see PROTOCOL.md. No model is called.
+Issue #43; see PROTOCOL.md. No model is called.
 
 For one seed this script:
 
@@ -425,7 +425,9 @@ def _labeller(rng: random.Random):
     return label
 
 
-def build(seed: int, per_type: int, documents: str = "long") -> list[dict]:
+def build(seed: int, per_type: int, documents: str = "long", arms=ARMS) -> list[dict]:
+    """All rows for one seed. ``arms`` only leaves rows out; it changes no item."""
+
     world = abl.generate(world_config(seed))
     chosen = select(world, seed, per_type, backdate=documents == "long")
     rows = []
@@ -473,7 +475,7 @@ def build(seed: int, per_type: int, documents: str = "long") -> list[dict]:
                             for i in every
                             for o in by_id[i].assertion.overrides
                         )
-                    for arm in ARMS:
+                    for arm in arms:
                         ordered = sorted(got[arm], key=rank.__getitem__)
                         case_id = hashlib.sha256(f"{item_id}:{arm}".encode()).hexdigest()[:16]
                         rows.append(
@@ -492,7 +494,7 @@ def build(seed: int, per_type: int, documents: str = "long") -> list[dict]:
 
 
 def summary(rows: list[dict]) -> dict:
-    items = Counter((r["case_type"], r["distractors"]) for r in rows if r["arm"] == "L4")
+    items = Counter((r["case_type"], r["distractors"]) for r in rows if r["arm"] == rows[0]["arm"])
     return {
         "rows": len(rows),
         "items": sum(items.values()),
@@ -503,11 +505,16 @@ def summary(rows: list[dict]) -> dict:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("out", type=Path, help="output JSONL file")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, nargs="+", default=[0], help="one or more seeds")
     parser.add_argument("--per-type", type=int, default=20, help="base queries per case type")
     parser.add_argument("--documents", choices=DOCUMENTS, default="long")
+    parser.add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     args = parser.parse_args(argv)
-    rows = build(args.seed, args.per_type, args.documents)
+    rows = [
+        row
+        for seed in args.seed
+        for row in build(seed, args.per_type, args.documents, args.arms)
+    ]
     with args.out.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
             stream.write(json.dumps(row, sort_keys=True) + "\n")

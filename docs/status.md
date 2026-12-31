@@ -177,11 +177,12 @@ patent filing. The plan is #38.
 8. **#8 memory-worthiness labels** — 20 candidates and a labelling form are
    ready; the maintainer's labels are pending. Model-generated labels do not
    count. Reporting agreement needs a second reviewer.
-9. **Three protocols ready for a model and budget**, none frozen, no model
-   called:
-   - **#43 distractor experiment** — five arms including a one-sentence
-     precedence arm; collector built; 4,400 short calls (about 1.24 million
-     input tokens) per model, after a 220-call pilot.
+9. **Protocols ready for a model and budget**:
+   - **#43 distractor experiment** — protocol frozen 2026-12-31 after four
+     uncounted 220-call pilots (two on Claude Sonnet 5.6, two on Claude Haiku
+     5.5), in which no model gave a stale or overridden value when the governing
+     rule was delivered too. The counted study (three arms, 2,640 calls per
+     model) has not run.
    - **#42 external benchmark (VibeMemBench)** — does verified experience help
      a frontier model, and does delivering it as a tool cost anything? 888
      agent runs per model; needs a Docker host.

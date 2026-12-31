@@ -1,21 +1,24 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.6 (2026-12-31). Not frozen; do not collect counted runs.**
-The pilot passed its gate on Claude Sonnet 5.6 and failed it on Claude Haiku 5.5
-(2026-12-30, "Pilot record" below). The documents and the prompt were revised on
-2026-12-31 and have not been shown to a model. Before freezing, they must pass a
-new pilot and the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
-recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
-sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
-channel 2026-12-29. Apart from the pilot record, numbers below are design
-targets, not results.
+**Status: FROZEN v1.0 (2026-12-31), before any counted call.** The maintainer chose
+the reduced counted study on 2026-12-31; its calls still need a separate
+go-ahead. Any later change is a deviation and must be listed in the results.
+Four 220-call pilots came first ("Pilot record" sections); their seeds are not
+reused and their answers are not counted. Written 2026-12-03. Numbers outside the
+pilot records are design targets, not results.
+
+**Counted study in one paragraph.** Seeds 0 and 1, K = 20, long documents, arms
+`L4`, `L5` and `RM`: 720 typed items and 160 controls per arm, 2,640 calls per model.
+Claude Sonnet 5.6 is the primary analysis and Claude Haiku 5.5 the secondary one.
+The primary contrast is `L4` − `RM` with a 5-point margin. [`analyze.py`](analyze.py)
+was written and tested before collection.
 
 Files: [`cases.py`](cases.py) (case generator),
 [`documents.py`](documents.py) (long document texts), [`score.py`](score.py)
-(mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts,
+(mechanical scorer), [`analyze.py`](analyze.py) (analysis), [`collect.py`](collect.py) (manifest, schedule, receipts,
 pilot gate), [`adapter_claude_code.py`](adapter_claude_code.py) (one Claude
 Code request per case), `tests/test_distractor_cases.py`,
-`tests/test_distractor_collect.py`.
+`tests/test_distractor_collect.py`, `tests/test_distractor_analyze.py`.
 
 ## Question
 
@@ -42,7 +45,10 @@ purpose. That is a valid result and must be reported as such.
 ## Arms
 
 Every arm answers the same question over the same store. Only the delivered
-documents differ.
+documents differ. The counted study uses `L4`, `L5` and `RM`, the three arms issue
+#43 names. `L4P` and `oracle` were used in the pilots only: `L4P` cannot improve on
+an `L4` that made no typed errors, and `oracle` delivers the same documents as `RM`.
+This was decided after the pilots and before any counted call.
 
 | Arm | Delivered documents |
 |---|---|
@@ -153,7 +159,7 @@ are not made harder until an effect appears.
 ## Task format
 
 The agent receives only the delivered documents (text plus metadata) and the
-question. Draft prompt (to be frozen):
+question. Prompt:
 
 ```text
 You are given engineering documents retrieved for a question. Use only these
@@ -204,20 +210,19 @@ Errors (`score.py`):
 
 **Primary contrast:** error rate L4 − RM over typed cases, paired by item.
 
-**Pre-registered second contrast:** error rate L4P − RM, read with the same
-rule. Together the two answer: do distractors cause errors, and does one
-sentence remove them?
-Analysis by cluster bootstrap over base queries (six items share one base
-query: three distractor levels × two text conditions).
+Pre-declared decision rule, margin 5 percentage points, applied to each model
+separately:
 
-Pre-declared decision rule, margin 5 percentage points:
+| 95% interval for `L4` − `RM` | Conclusion |
+|---|---|
+| lower bound above 0 and exact test p < 0.05; upper bound 5 points or more | distractors cause errors |
+| lower bound above 0 and exact test p < 0.05; upper bound below 5 points | distractors cause errors, at a rate below the margin |
+| otherwise, upper bound below 5 points | filters are adequate at these counts |
+| otherwise | inconclusive at this sample size |
 
-- lower 95% bound of L4 − RM above 0: delivered distractors cause errors;
-- upper 95% bound below 5 points: filters are adequate at these counts
-  (equivalence within the margin);
-- otherwise: inconclusive at this sample size.
+The answer to issue #43 is the Sonnet conclusion. Haiku is reported beside it.
 
-**Secondary** (reported, Holm-corrected, not used for the headline):
+**Secondary** (exact tests, Holm-corrected together, not used for the headline):
 
 - L4 error by distractor count (1, 2, 4), with a trend test;
 - interaction with status-in-text vs metadata only;
@@ -228,7 +233,42 @@ Pre-declared decision rule, margin 5 percentage points:
   pipeline, not as a model finding;
 - arm differences on controls. Deliveries are identical there, so any
   difference beyond noise points to a harness artefact (ordering, ids,
-  session leakage).
+  session leakage). `L4` and `RM` prompts are identical on controls, so their
+  disagreement also shows how much answers vary between identical requests.
+
+### Analysis
+
+`python analyze.py STUDY` computes everything above and refuses to run until every
+case has been issued.
+
+- **Unit:** the base query. Its six typed items (three counts × two text
+  conditions) share documents, so errors are averaged within a base query first.
+  There are 120 typed bases, 40 per case type, and 80 control bases.
+- **Intervals:** percentile bootstrap, 10,000 resamples of base queries within case
+  type, fixed seed. A bootstrap has no width when no errors occur, so an interval
+  never claims more than the exact bound for an event seen in none of n base
+  queries: 3.0 points for 120 bases, 8.8 for 40.
+- **Test:** exact two-sided sign-flip test over base queries. It is required next to
+  the interval because a bootstrap is too optimistic when few bases differ; at
+  least six must differ to reach p < 0.05.
+- **Reported for every arm:** errors over assigned cases, by case type, distractor
+  count and text condition, with intervals; error classes; and how many errors had a
+  required value that was never delivered.
+- **Failures** (timeouts, refusals, missing receipts) count as errors. If they exceed
+  1% of any arm's cases, or any response reports another model, the conclusion is
+  called provisional.
+
+Simulated behaviour of the rule with 120 bases, 300 runs per row, `RM` without
+errors. "Alike" is the assumed correlation of errors within a base query:
+
+| True `L4` error | Alike | Adequate | Errors below margin | Errors | Inconclusive |
+|---|---|---|---|---|---|
+| 0% | any | 100% | 0% | 0% | 0% |
+| 2% | 0.2 | 8% | 82% | 9% | 0% |
+| 2% | 0.8 | 66% | 0% | 10% | 24% |
+| 5% | 0.2 | 0% | 5% | 95% | 0% |
+| 5% | 0.8 | 5% | 0% | 86% | 9% |
+| 8% or more | either | 0% | 0% | 100% | 0% |
 
 ## Sample size
 
@@ -254,8 +294,8 @@ Items per arm, per seed, with `--per-type K`: 18·K typed (6·K per type,
 seed is the practical maximum; larger samples combine seeds (item ids carry
 the seed, so files concatenate).
 
-Proposal: seeds 0 and 1, K = 20 each: 720 typed items per arm (240 per type,
-80 per type × distractor cell) plus 160 controls. This covers the primary
+Counted study: seeds 0 and 1, K = 20 each: 720 typed items per arm (240 per type,
+80 per type × distractor cell) plus 160 controls. By the table this covers the primary
 contrast for a 5-point difference and the equivalence margin, and a
 5% vs 20% difference per type × distractor cell. It does **not** power small
 effects within cells. Clustering reduces the effective sample (the base
@@ -267,13 +307,13 @@ Earlier batches in this project used three runs per arm and tied
 ([docs/status.md](../../../docs/status.md)); they cannot inform this
 question.
 
-Model calls at the proposal: (720 + 160) × 5 arms = 4,400, or 3,520 without
-the oracle arm. A pilot of 44 items per arm (not counted) checks format
-compliance and the prompt before freezing.
+Model calls: (720 + 160) × 3 arms = 2,640 per model. At the second pilot's usage
+that is about $9 at list price for Sonnet and $0.70 for Haiku, drawn from the
+maintainer's Claude plan, and roughly an hour and a half per model.
 
 ## Design decisions (2026-12-04)
 
-Recorded under the maintainer's delegation; each is reversible before freezing.
+Recorded under the maintainer's delegation, before freezing.
 
 | # | Question from the draft review | Decision | Reason |
 |---|---|---|---|
@@ -293,7 +333,8 @@ choice of models is the maintainer's (budget).
 
 On 2026-12-28 the maintainer chose **Claude Sonnet 5.6** (`claude-sonnet-5-6`)
 for the primary analysis, and on 2026-12-30 approved a pilot of **Claude Haiku
-5.5** (`claude-haiku-5-5`) as the small model.
+5.5** (`claude-haiku-5-5`) as the small model. On 2026-12-31 the maintainer chose
+to prepare the counted study for both.
 
 **Sampling settings.** `medium` effort (the model's default, sent explicitly)
 and at most 2,048 output tokens per call, thinking included. The earlier
@@ -303,8 +344,8 @@ recommendation of temperature 0 does not apply: Claude Sonnet 5.6
 and `oracle` prompts are byte-identical in all 44 pilot items, so their
 disagreement measures that variation.
 
-**Size of the run, from the generated prompts** (recomputed 2026-12-04 with
-`L4P`, for the short documents; see "Next pilot" for the long ones). Rendered prompts average about 210 input tokens per `RM` or `oracle`
+**Size of the run, from the generated prompts** (an early estimate, 2026-12-04, for
+the short documents and five arms; superseded by "Sample size"). Rendered prompts average about 210 input tokens per `RM` or `oracle`
 call, 185 per `L5`, 375 per `L4` and 423 per `L4P` call. The proposal (seeds
 0 and 1, all five arms, 4,400 calls) is about 1.24 million input tokens per
 model; without the oracle arm, about 1.05 million. The pilot below is under
@@ -446,14 +487,63 @@ revision should state how scope applies. Both pilots also suggest that these
 documents are too easy for stale rules to mislead either model, so a full study
 on them would mostly confirm that. This is a reading of small samples.
 
-### Next pilot (not approved)
+### Second pilot record (2026-12-31)
 
-Seed 10, K = 2, long documents, the revised prompt, both models: 440 calls. The
-same gate applies. Prompts total about 528,000 characters per model. At the ratio
-seen in the Sonnet pilot (2.17 characters per token, with Claude Code's added text)
-that is about 373,000 input tokens per model, or roughly $0.85 at list price for
-Sonnet and $0.07 for Haiku if output stays as in the pilots. The full proposal
-would be about 7.4 million input tokens per model, roughly $17 for Sonnet.
+Not a counted result. Long documents, the revised prompt, seed 10, K = 2, 220 calls
+per model at commit `15221d5`, with the same computer, login, settings and Claude
+Code version as the first pilots. Receipts stay on that computer.
+
+**Gate passed for both models:** 440 of 440 calls receipted, with no malformed
+answers, harness failures, control errors or model mismatches.
+
+| Correct of 44 | L4 | L4P | L5 | RM | oracle |
+|---|---|---|---|---|---|
+| Claude Sonnet 5.6 | 44 | 44 | 26 | 44 | 44 |
+| Claude Haiku 5.5 | 44 | 44 | 26 | 44 | 44 |
+
+- **No `L4` errors again,** in either text condition, at any distractor count, or
+  for exceptions older than their rule. By the rule against tuning, the documents
+  are not made harder again.
+- **All 18 `L5` misses per model lacked a required document:** 12 complement items
+  and 6 items whose exception is older than the rule. This follows from how those
+  cases are built, so it measures delivery, not the model. The scorer labels the
+  6 as `followed-distractor`, because the newer rule was all that was delivered.
+- Haiku's "none" and empty answers did not return. Documents, prompt and seed all
+  changed, so the cause is not identified.
+- Usage, input / output tokens: Sonnet 327,984 / 12,806 ($0.78 at list price);
+  Haiku 332,604 / 49,504 ($0.06). At this rate the full proposal of 4,400 calls is
+  about $15.70 for Sonnet and $1.20 for Haiku.
+
+**What can be said so far.** Across both pilots each model answered 72 typed `L4`
+items without error. Those items come from only 12 base queries per model, and with
+no errors in 12 independent units the 95% upper bound on the error rate is still
+about 22%. The pilots therefore point toward "filters are adequate" but do not
+establish it at the 5-point margin. They also cover only documents whose
+`supersedes` and `overrides` links are complete; every item can be solved from those
+links.
+
+## Collecting the counted study
+
+On the collecting computer, at the commit that contains this frozen file and with a
+clean checkout, first run the three `tests/test_distractor_*.py` files with Claude
+Code on `PATH`. Then:
+
+```bash
+python cases.py CASES.jsonl --seed 0 1 --per-type 20 --arms L4 L5 RM
+python collect.py prepare STUDY --cases CASES.jsonl --model MODEL \
+    --settings '{"effort": "medium", "max_tokens": 2048}' --worker-command '[...]'
+python collect.py run STUDY
+python analyze.py STUDY
+```
+
+- `CASES.jsonl` has 2,640 rows and SHA-256
+  `9b84914fa0aad1bf6dfba1ef350d9235e01f915802fd89a05acfa8c9245ddf1d`.
+- One study per model: `claude-sonnet-5-6` first, then `claude-haiku-5-5`.
+- Each study should start and finish on one local date. If a plan limit stops a run,
+  it is continued later with the cases not yet issued, and a change of date or of
+  Claude Code version is reported as a deviation. A changed `claude` executable
+  stops the run; it is not worked around.
+- Nobody looks at scores before a study is complete.
 
 ## Randomization, blinding and evidence
 
@@ -461,8 +551,8 @@ Reuse the [policy-routing](../policy-routing/README.md) evidence standard,
 implemented for single-call cases by [`collect.py`](collect.py):
 
 - **Frozen manifest** before collection: hashes of the cases JSONL,
-  `cases.py`, `ablation.py`, `score.py`, the prompt template and the
-  generator seeds; Git revision and dirty state; Python version; declared
+  this protocol, `cases.py`, `documents.py`, `ablation.py`, `score.py`, `analyze.py`
+  and `collect.py` (which holds the prompt template); Git revision and dirty state; Python version; declared
   model and sampling settings; every file named in the worker command
   (interpreter and adapter), re-checked before each case. The adapter receives
   model and settings from the manifest and holds none of its own.
@@ -542,14 +632,9 @@ Design choices that follow from recent work:
   equally, but can dilute the contrast. The pilot must show format errors
   are rare.
 
-## Not decided yet
+## Left for later studies
 
-- **Budget:** go-ahead and a usage limit for the full study
-  and whether the oracle arm is kept there (880 of 4,400 calls).
-- **Analysis code:** the cluster bootstrap, trend test and Holm correction are
-  specified above but not written, and `score.py` does not yet split results by
-  status-in-text. Both are needed before freezing.
-- **Protocol hash:** `collect.py` does not yet record this file's hash.
-- **Next pilot:** approval for 440 calls on the revised documents and prompt.
-- Later, separate studies: off-topic retrieval noise; calibrated instead of
-  balanced case frequencies; stale exposure under restriction (#44).
+- Documents whose links are missing or one-sided. The engine also depends on those
+  links, so this study says nothing about that case.
+- Off-topic retrieval noise, and calibrated instead of balanced case frequencies.
+- Stale exposure under restriction (#44).

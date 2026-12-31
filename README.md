@@ -357,8 +357,8 @@ access-aware resolution survey (#44). Next, in order (plan: #38):
 1. human labels for the memory-worthiness sample (#8)
 2. the distractor experiment (#43): do agents err when a filtered index
    delivers the governing rule alongside stale or overridden ones, and does
-   one sentence about precedence fix it? Protocol and collector are ready;
-   needs a model and budget
+   one sentence about precedence fix it? Four uncounted pilots found no such
+   errors; the protocol is frozen and the counted study has not run
 3. an external benchmark study on VibeMemBench (#42) and a timing case study
    (#33); protocols drafted
 

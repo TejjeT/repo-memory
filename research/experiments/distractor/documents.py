@@ -1,4 +1,4 @@
-"""Long-form document text for the distractor cases (issue #43). DRAFT.
+"""Long-form document text for the distractor cases (issue #43).
 
 ``cases.py --documents long`` uses this instead of one-sentence texts, which
 neither pilot model misread. The differences are meant to match how real

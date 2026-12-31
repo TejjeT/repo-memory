@@ -1,4 +1,4 @@
-"""Mechanical scorer for distractor cases. DRAFT for issue #43; no LLM judge.
+"""Mechanical scorer for distractor cases. Issue #43; no LLM judge.
 
 Usage: python score.py CASES.jsonl RESPONSES.jsonl [--json]
 
