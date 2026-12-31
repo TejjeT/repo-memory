@@ -1,8 +1,9 @@
 # Distractor sensitivity: protocol (issue #43)
 
 **Status: DRAFT v0.5 (2026-12-30). Not frozen; do not collect counted runs.**
-The pilot on Claude Sonnet 5.6 passed its gate on 2026-12-30 ("Pilot record"
-below). Before freezing, the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
+The pilot passed its gate on Claude Sonnet 5.6 and failed it on Claude Haiku 5.5
+(2026-12-30, "Pilot record" below). Before freezing, the prompt must be revised
+and re-piloted, and the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
 recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
 sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
 channel 2026-12-29. Apart from the pilot record, numbers below are design
@@ -248,7 +249,8 @@ model is analysed separately with the same decision rule; no pooling. The
 choice of models is the maintainer's (budget).
 
 On 2026-12-28 the maintainer chose **Claude Sonnet 5.6** (`claude-sonnet-5-6`)
-for the primary analysis. The small model is not chosen yet.
+for the primary analysis, and on 2026-12-30 approved a pilot of **Claude Haiku
+5.5** (`claude-haiku-5-5`) as the small model.
 
 **Sampling settings.** `medium` effort (the model's default, sent explicitly)
 and at most 2,048 output tokens per call, thinking included. The earlier
@@ -337,7 +339,9 @@ status line to FROZEN.
 
 ### Pilot record (2026-12-30)
 
-Not a counted result. Seed 9, K = 2, 220 calls, run once at commit `c1120a9`
+Neither pilot is a counted result.
+
+**Claude Sonnet 5.6: gate passed.** Seed 9, K = 2, 220 calls, run once at commit `c1120a9`
 through Claude Code 2.1.358 on the maintainer's Windows computer under their
 plan login, 00:05 to 00:12 US Eastern. Receipts stay on that computer.
 
@@ -366,6 +370,38 @@ easy only (see "Threats to validity").
 
 One collector test failed on Windows before the run because it used a
 Linux-only path. The behaviour it checks was not affected, and the test is fixed.
+
+**Claude Haiku 5.5: gate failed.** Same cases, commit, settings, computer and
+Claude Code version; 22:58 to 23:06 US Eastern on 2026-12-30.
+
+| Gate check | Observed | Pass |
+|---|---|---|
+| complete | 220 issued, 220 receipted | yes |
+| format | malformed: `L5` 3 of 44 (limit 2); `L4`, `L4P`, `oracle` 1 each; `RM` 0 | no |
+| harness | 0 failures | yes |
+| controls | errors: `RM` 0; `L4`, `L4P`, `oracle` 1 each; `L5` 2 (allowed spread 1) | no |
+| model | `claude-haiku-5-5` in all 220 | yes |
+
+Correct answers: `L4` 43, `L4P` 43, `RM` 41, `oracle` 43 and `L5` 30 of 44.
+Usage: 249,702 input and 55,381 output tokens; $0.05 at list price.
+
+- **No stale or overridden value was given in any answer, by either model.** For
+  `L4` that is 0 of 36 typed items per model.
+- The one `L4` miss is a control item, which has no distractor.
+- `RM` and `oracle` prompts are identical, yet 4 of 44 answers differ. The gap
+  between `RM` (41) and `L4` (43) is within that variation.
+- All misses on control items concern one rule scoped to `acme`. Haiku answered
+  "none" or nothing. The prompt never says that a rule scoped to the organization
+  covers every repository in it, so the question may be ambiguous. This cause is
+  inferred, not tested.
+- The three `RM` misses drop a delivered system-level rule and keep only the
+  repository-level guard, which may have the same cause.
+- 12 of the 14 `L5` misses are again values that were never delivered.
+
+By the rule above, the prompt is revised once and re-piloted on a fresh seed. The
+revision should state how scope applies. Both pilots also suggest that these
+documents are too easy for stale rules to mislead either model, so a full study
+on them would mostly confirm that. This is a reading of small samples.
 
 ## Randomization, blinding and evidence
 
@@ -457,14 +493,14 @@ Design choices that follow from recent work:
 
 ## Not decided yet
 
-- **Small model** for the secondary analysis.
 - **Budget:** go-ahead and a usage limit for the full study
   and whether the oracle arm is kept there (880 of 4,400 calls).
 - **Analysis code:** the cluster bootstrap, trend test and Holm correction are
   specified above but not written, and `score.py` does not yet split results by
   status-in-text. Both are needed before freezing.
 - **Protocol hash:** `collect.py` does not yet record this file's hash.
-- **Difficulty:** whether to keep these documents, given that the pilot showed no
-  `L4` errors. The prompt wording and rendering passed the gate unchanged.
+- **Difficulty:** whether to keep these documents, given that neither
+  model followed a stale rule in the pilots.
+- **Prompt:** one added sentence on how scope applies, then a new pilot.
 - Later, separate studies: off-topic retrieval noise; calibrated instead of
   balanced case frequencies; stale exposure under restriction (#44).
