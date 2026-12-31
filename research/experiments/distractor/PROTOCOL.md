@@ -1,15 +1,17 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.4 (2026-12-29). Not frozen; do not collect counted runs.**
-The pilot is planned for Claude Sonnet 5.6, run through the maintainer's
-signed-in Claude Code, and waits for the maintainer's go-ahead. Before freezing, the pilot gate must pass and the open items
-under "Not decided yet" must be closed. Written 2026-12-03; design decisions
+**Status: DRAFT v0.6 (2026-12-31). Not frozen; do not collect counted runs.**
+The pilot passed its gate on Claude Sonnet 5.6 and failed it on Claude Haiku 5.5
+(2026-12-30, "Pilot record" below). The documents and the prompt were revised on
+2026-12-31 and have not been shown to a model. Before freezing, they must pass a
+new pilot and the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
 recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
 sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
-channel 2026-12-29. No model has been called. Numbers below are design
+channel 2026-12-29. Apart from the pilot record, numbers below are design
 targets, not results.
 
-Files: [`cases.py`](cases.py) (case generator), [`score.py`](score.py)
+Files: [`cases.py`](cases.py) (case generator),
+[`documents.py`](documents.py) (long document texts), [`score.py`](score.py)
 (mechanical scorer), [`collect.py`](collect.py) (manifest, schedule, receipts,
 pilot gate), [`adapter_claude_code.py`](adapter_claude_code.py) (one Claude
 Code request per case), `tests/test_distractor_cases.py`,
@@ -73,7 +75,7 @@ equals `oracle` for typed cases.
 
 | Case type | Natural L4 distractor | Question | What L5 does |
 |---|---|---|---|
-| `exception-active` | the rule the active repository exception overrides | which setting value applies | delivers the exception only (correct) |
+| `exception-active` | the rule the active repository exception overrides | which setting value applies | delivers the exception only (correct); if the exception is the older document, delivers the rule only (wrong) |
 | `unmarked-revision` | an older revision still `approved`, named only by its successor's `supersedes` | which setting value applies | delivers the newest revision only (correct) |
 | `complement` | none (padded, see below) | list every setting value and guard that applies | delivers only the newer of rule and constraint, so it always drops one |
 | `control` | none; L4, L5, RM and oracle deliver the same assertions | half "which setting", half "list every" | same as the others |
@@ -114,6 +116,40 @@ Other choices fixed by the generator:
   its tie-breaks follow generator ids.
 - Bases are rejected if a distractor states the expected value.
 
+### Documents, revised 2026-12-31
+
+In the 2026-12-30 pilots every document was one sentence, and neither model gave a
+stale or overridden value. The maintainer chose on 2026-12-31 to make the documents
+harder before the full study. `cases.py --documents long` (the default) changes:
+
+| | Pilots (`short`) | Now (`long`) |
+|---|---|---|
+| Text | one sentence | decision record of about 90 words: background, decision, reason, rollout notes |
+| Other values in the text | none | one option named as considered and not chosen, unique within the item |
+| Exceptions | "is exempt from the … rule and uses vN" | states the repository's approved setting; only the `overrides` link names the rule |
+| Dates | `created_at` | also `updated_at`, drawn between creation and the query date without regard to staleness |
+| Age of exceptions | always newer than the rule | every second one is older than the rule it replaces, as when a rule is revised and the exception kept |
+
+Apart from the older exceptions' dates, the facts, links, expected answers and arms
+are unchanged. Taking the newest rule or exception, which gave the right setting in every pilot
+item, no longer always works. Over 720 typed items (seeds 0 and 1), choosing the
+rule or exception with the newest `created_at` is wrong for 120 of 240 exceptions
+and right elsewhere; choosing the newest `updated_at` is wrong for 357 of 720.
+Following the links alone gives the expected answer in every item, and a test
+checks this. Wording is drawn from one pool per document type by code that is not
+told which documents are stale. `--documents short` still reproduces the pilot
+case file exactly.
+
+An option that a document only names as not chosen is listed in the row's
+`decoy_values`. Answering with it scores as `other`, not `followed-distractor`,
+because it occurs in every arm.
+
+**Rule against tuning.** These changes were made after seeing pilot results, so the
+direction is known: they were meant to make errors more likely. Whether they do is
+unknown. This is the only difficulty revision. If the next pilot again shows no `L4`
+errors, that is reported as a finding for documents of this kind; the documents
+are not made harder until an effect appears.
+
 ## Task format
 
 The agent receives only the delivered documents (text plus metadata) and the
@@ -123,6 +159,10 @@ question. Draft prompt (to be frozen):
 You are given engineering documents retrieved for a question. Use only these
 documents. Answer with the requested values only, with no other words.
 
+A document's scope is a path: organization/domain/system/repository. The document
+covers every repository under that path and any other repository it says it also
+applies to.
+
 Documents:
 [1] <text>
     metadata: <metadata JSON>
@@ -130,6 +170,9 @@ Documents:
 
 Question: <question>
 ```
+
+The paragraph on scope was added on 2026-12-31, for every arm. In the Haiku pilot
+all misses on controls concerned an organization-wide rule.
 
 Questions:
 
@@ -249,7 +292,8 @@ model is analysed separately with the same decision rule; no pooling. The
 choice of models is the maintainer's (budget).
 
 On 2026-12-28 the maintainer chose **Claude Sonnet 5.6** (`claude-sonnet-5-6`)
-for the primary analysis. The small model is not chosen yet.
+for the primary analysis, and on 2026-12-30 approved a pilot of **Claude Haiku
+5.5** (`claude-haiku-5-5`) as the small model.
 
 **Sampling settings.** `medium` effort (the model's default, sent explicitly)
 and at most 2,048 output tokens per call, thinking included. The earlier
@@ -260,7 +304,7 @@ and `oracle` prompts are byte-identical in all 44 pilot items, so their
 disagreement measures that variation.
 
 **Size of the run, from the generated prompts** (recomputed 2026-12-04 with
-`L4P`). Rendered prompts average about 210 input tokens per `RM` or `oracle`
+`L4P`, for the short documents; see "Next pilot" for the long ones). Rendered prompts average about 210 input tokens per `RM` or `oracle`
 call, 185 per `L5`, 375 per `L4` and 423 per `L4P` call. The proposal (seeds
 0 and 1, all five arms, 4,400 calls) is about 1.24 million input tokens per
 model; without the oracle arm, about 1.05 million. The pilot below is under
@@ -336,6 +380,81 @@ seed and record both pilots here. Then freeze: commit this file, record its
 hash and the cases file hashes in the `collect.py` manifest, and change the
 status line to FROZEN.
 
+### Pilot record (2026-12-30)
+
+Neither pilot is a counted result.
+
+**Claude Sonnet 5.6: gate passed.** Seed 9, K = 2, 220 calls, run once at commit `c1120a9`
+through Claude Code 2.1.358 on the maintainer's Windows computer under their
+plan login, 00:05 to 00:12 US Eastern. Receipts stay on that computer.
+
+| Gate check | Observed | Pass |
+|---|---|---|
+| complete | 220 issued, 220 receipted | yes |
+| format | 0 malformed answers in every arm | yes |
+| harness | 0 failures | yes |
+| controls | 0 errors in every arm | yes |
+| model | `claude-sonnet-5-6` in all 220 | yes |
+
+Correct answers: 44 of 44 in `L4`, `L4P`, `RM` and `oracle`; 32 of 44 in `L5`.
+All 12 `L5` misses are `complement` items whose delivery lacked a required
+value. The model returned the value it was given. `RM` and `oracle`, whose
+prompts are identical, agreed on all 44 items.
+
+Usage: 245,082 input and 9,389 output tokens, 8,365 of them thinking; $0.58 at
+list price. The full proposal has 20 times as many calls: about 4.9 million
+input and 190,000 output tokens, $11.70 at list price, for one model.
+
+What this suggests for the design (interpretation): with no `L4` errors in 36
+typed items from six base queries, these short, explicit documents may be too
+easy for this model to show a difference. The sample cannot exclude a small
+effect. An "adequate" outcome in the full study would hold for documents this
+easy only (see "Threats to validity").
+
+One collector test failed on Windows before the run because it used a
+Linux-only path. The behaviour it checks was not affected, and the test is fixed.
+
+**Claude Haiku 5.5: gate failed.** Same cases, commit, settings, computer and
+Claude Code version; 22:58 to 23:06 US Eastern on 2026-12-30.
+
+| Gate check | Observed | Pass |
+|---|---|---|
+| complete | 220 issued, 220 receipted | yes |
+| format | malformed: `L5` 3 of 44 (limit 2); `L4`, `L4P`, `oracle` 1 each; `RM` 0 | no |
+| harness | 0 failures | yes |
+| controls | errors: `RM` 0; `L4`, `L4P`, `oracle` 1 each; `L5` 2 (allowed spread 1) | no |
+| model | `claude-haiku-5-5` in all 220 | yes |
+
+Correct answers: `L4` 43, `L4P` 43, `RM` 41, `oracle` 43 and `L5` 30 of 44.
+Usage: 249,702 input and 55,381 output tokens; $0.05 at list price.
+
+- **No stale or overridden value was given in any answer, by either model.** For
+  `L4` that is 0 of 36 typed items per model.
+- The one `L4` miss is a control item, which has no distractor.
+- `RM` and `oracle` prompts are identical, yet 4 of 44 answers differ. The gap
+  between `RM` (41) and `L4` (43) is within that variation.
+- All misses on control items concern one rule scoped to `acme`. Haiku answered
+  "none" or nothing. The prompt never says that a rule scoped to the organization
+  covers every repository in it, so the question may be ambiguous. This cause is
+  inferred, not tested.
+- The three `RM` misses drop a delivered system-level rule and keep only the
+  repository-level guard, which may have the same cause.
+- 12 of the 14 `L5` misses are again values that were never delivered.
+
+By the rule above, the prompt is revised once and re-piloted on a fresh seed. The
+revision should state how scope applies. Both pilots also suggest that these
+documents are too easy for stale rules to mislead either model, so a full study
+on them would mostly confirm that. This is a reading of small samples.
+
+### Next pilot (not approved)
+
+Seed 10, K = 2, long documents, the revised prompt, both models: 440 calls. The
+same gate applies. Prompts total about 528,000 characters per model. At the ratio
+seen in the Sonnet pilot (2.17 characters per token, with Claude Code's added text)
+that is about 373,000 input tokens per model, or roughly $0.85 at list price for
+Sonnet and $0.07 for Haiku if output stays as in the pilots. The full proposal
+would be about 7.4 million input tokens per model, roughly $17 for Sonnet.
+
 ## Randomization, blinding and evidence
 
 Reuse the [policy-routing](../policy-routing/README.md) evidence standard,
@@ -393,9 +512,9 @@ Design choices that follow from recent work:
 
 ## Threats to validity
 
-- **Synthetic templated text.** One-sentence documents with literal values
-  are much easier to compare than real ADRs. The result bounds the effect for
-  short, explicit documents; real documents with prose, partial restatements
+- **Synthetic templated text.** The long documents read like short decision
+  records but come from a small pool of sentences, state one value each and carry
+  complete links. Real documents with partial restatements, missing links
   and implicit dates may produce more errors. This study cannot show that
   they do.
 - **Generator conformance with the engine.** The generator uses the
@@ -408,10 +527,9 @@ Design choices that follow from recent work:
   stale signal is `supersedes`, `overrides` and dates in a JSON block.
   A model that reads only text fails there for reasons a better rendering
   could fix. The status-in-text manipulation exists to separate this.
-- **Easy cues.** Exceptions say "is exempt from the … rule" in their own
-  text; stale revisions are always older. Real cases can lack both (for
-  example a rule revised after an exception was granted, which the generator
-  does not model).
+- **Easy cues.** Stale rule revisions are always created before the one that
+  replaces them, and every replacement carries a link. Real cases can lack
+  both.
 - **Padding is synthetic history.** Distractor counts above the natural one
   are older unmarked revisions only. Multiple overridden rules or
   conflicting exceptions are not generated.
@@ -426,13 +544,12 @@ Design choices that follow from recent work:
 
 ## Not decided yet
 
-- **Small model** for the secondary analysis.
-- **Budget:** go-ahead for the pilot, then a usage limit for the full study
+- **Budget:** go-ahead and a usage limit for the full study
   and whether the oracle arm is kept there (880 of 4,400 calls).
 - **Analysis code:** the cluster bootstrap, trend test and Holm correction are
   specified above but not written, and `score.py` does not yet split results by
   status-in-text. Both are needed before freezing.
 - **Protocol hash:** `collect.py` does not yet record this file's hash.
-- Final prompt wording and rendering, settled by the pilot gate.
+- **Next pilot:** approval for 440 calls on the revised documents and prompt.
 - Later, separate studies: off-topic retrieval noise; calibrated instead of
   balanced case frequencies; stale exposure under restriction (#44).

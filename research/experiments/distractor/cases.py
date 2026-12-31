@@ -18,6 +18,12 @@ Expected answers come from the generator's own construction record
 (``Query.required``), never from ``repo_memory.policy``. Documents keep only
 same-topic deliveries; ids are relabelled and order is randomised per item so
 that neither id order nor BM25 tie order hints at recency.
+
+``--documents short`` gives the one-sentence texts of the 2026-12-30 pilots and
+reproduces those case files byte for byte. ``--documents long`` (documents.py)
+puts the same facts into longer prose, adds an ``updated_at`` date that is
+unrelated to whether a document is stale, and dates every second exception
+before the rule it replaces, so that "take the newest" is not always right.
 """
 
 from __future__ import annotations
@@ -31,24 +37,24 @@ import re
 import sys
 from collections import Counter
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ABLATION_PATH = HERE.parent / "delivery-ablation" / "ablation.py"
 
 
-def _load_ablation():
-    name = "delivery_ablation"
+def _load(name: str, path: Path):
     if name not in sys.modules:
-        spec = importlib.util.spec_from_file_location(name, ABLATION_PATH)
+        spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)
     return sys.modules[name]
 
 
-abl = _load_ablation()
+abl = _load("delivery_ablation", ABLATION_PATH)
+long_form = _load("distractor_documents", HERE / "documents.py")
 
 ENGINE_ARMS = {
     "L4": "L4 +scope ancestry/targets",
@@ -68,6 +74,7 @@ CASE_TYPES = ("exception-active", "unmarked-revision", "complement")
 CONTROL = "control"
 DISTRACTORS = (1, 2, 4)
 STATUS_IN_TEXT = (False, True)
+DOCUMENTS = ("short", "long")
 # Natural L4 distractor count required of a base query before padding.
 NATURAL = {"exception-active": 1, "unmarked-revision": 1, "complement": 0}
 QUESTION_KIND = {
@@ -209,6 +216,24 @@ def deliveries(docs, query) -> dict[str, list[str]]:
     return out
 
 
+def backdate_exception(world, query):
+    """Date the governing exception before the rule it overrides.
+
+    This is an exception that was kept, and its link renewed, when the rule was
+    revised. Links and values are unchanged, so the correct answer is too.
+    """
+
+    by_id = {d.assertion.id: d.assertion for d in world.docs}
+    exception = by_id[governing_id(world, query)]
+    (rule,) = exception.overrides
+    made = by_id[rule].created_at - timedelta(days=45)
+    older = replace(exception, created_at=made, effective_from=made)
+    docs = tuple(
+        replace(d, assertion=older) if d.assertion.id == exception.id else d for d in world.docs
+    )
+    return replace(world, docs=docs)
+
+
 def _accept(world, query, case_type, levels, rng):
     """Return {distractors: (docs, deliveries)} or None if the base is unusable."""
 
@@ -248,8 +273,11 @@ def _accept(world, query, case_type, levels, rng):
     return out
 
 
-def select(world, seed: int, per_type: int):
-    """Pick base queries: ``per_type`` of each kind, ``2 * per_type`` controls."""
+def select(world, seed: int, per_type: int, backdate: bool = False):
+    """Pick base queries: ``per_type`` of each kind, ``2 * per_type`` controls.
+
+    With ``backdate``, every second exception is older than the rule it replaces.
+    """
 
     rng = random.Random(f"distractor-select:{seed}")
     order = list(range(len(world.queries)))
@@ -265,7 +293,9 @@ def select(world, seed: int, per_type: int):
             continue
         seen.add(key)
         levels = DISTRACTORS if case_type != CONTROL else (0,)
-        accepted = _accept(world, query, case_type, levels, rng)
+        older = backdate and case_type == "exception-active" and len(chosen[case_type]) % 2 == 1
+        source = backdate_exception(world, query) if older else world
+        accepted = _accept(source, query, case_type, levels, rng)
         if accepted is not None:
             chosen[case_type].append((index, accepted))
         if all(len(chosen[k]) >= quota[k] for k in quota):
@@ -286,9 +316,47 @@ def _date(value) -> str | None:
     return value.date().isoformat() if value else None
 
 
-def render(doc, label, in_text: bool) -> dict:
+def extras(levels: dict, base: str) -> dict[str, tuple[str, str, datetime]]:
+    """Per document of a base query: seed, decoy value and last edit, for long texts.
+
+    Shared by the item's arms, distractor counts and text conditions. Drawn
+    without looking at which documents are stale: the last edit falls anywhere
+    between the query date and a document's creation, or the creation of the rule
+    it overrides if that is later (its link must have been edited after that).
+    """
+
+    delivered = {}
+    for docs, got in levels.values():
+        wanted = {i for ids in got.values() for i in ids}
+        for doc in docs:
+            if doc.assertion.id in wanted:
+                delivered.setdefault(doc.assertion.id, []).append(doc.assertion)
+    used = {v for same in delivered.values() for a in same for v in values_in(a.content)}
+    out = {}
+    for ident, same in sorted(delivered.items()):
+        rng = random.Random(f"distractor-extras:{base}:{ident}")
+        letter = "g" if same[0].type == "incident-derived-constraint" else "v"
+        decoy = rng.choice([v for n in range(1, 100) if (v := f"{letter}{n}") not in used])
+        used.add(decoy)
+        overridden = [delivered[i][0].created_at for i in same[0].overrides if i in delivered]
+        earliest = max([same[0].created_at, *overridden])
+        out[ident] = (
+            f"{base}:{ident}",
+            decoy,
+            earliest + timedelta(days=rng.randint(0, (abl.NOW - earliest).days)),
+        )
+    return out
+
+
+def render(doc, label, in_text: bool, extra=None) -> dict:
+    """Render one document: one sentence, or long prose when ``extra`` is given."""
+
     a = doc.assertion
-    if a.type == "policy":
+    if extra:
+        seed, decoy, edited = extra
+        (value,) = values_in(a.content)
+        content = long_form.body(a.type, doc.topic, a.scope.repository, value, decoy, seed)
+    elif a.type == "policy":
         (value,) = values_in(a.content)
         content = f"{doc.topic} rule: use setting {value}."
     else:
@@ -308,11 +376,15 @@ def render(doc, label, in_text: bool) -> dict:
         "superseded_by": [label(i) for i in a.superseded_by],
         "overrides": [label(i) for i in a.overrides],
     }
+    if extra:
+        metadata["updated_at"] = _date(edited)
     parts = [content, f"Scope: {scope}."]
     if targets:
         parts.append(f"Also applies to repository {', '.join(targets)}.")
     if in_text:
         parts.append(f"Status: {a.status}. Dated {metadata['created_at']}.")
+        if extra:
+            parts.append(f"Last edited {metadata['updated_at']}.")
         if a.effective_from:
             parts.append(f"Effective from {metadata['effective_from']}.")
         if a.expires_at:
@@ -353,9 +425,9 @@ def _labeller(rng: random.Random):
     return label
 
 
-def build(seed: int, per_type: int) -> list[dict]:
+def build(seed: int, per_type: int, documents: str = "long") -> list[dict]:
     world = abl.generate(world_config(seed))
-    chosen = select(world, seed, per_type)
+    chosen = select(world, seed, per_type, backdate=documents == "long")
     rows = []
     item = 0
     for case_type in (*CASE_TYPES, CONTROL):
@@ -366,6 +438,7 @@ def build(seed: int, per_type: int) -> list[dict]:
             else:
                 kind = QUESTION_KIND[case_type]
             answer = expected_answer(world, query, kind)
+            extra = extras(levels, f"{seed}:{index}") if documents == "long" else {}
             for level, (docs, got) in levels.items():
                 by_id = {d.assertion.id: d for d in docs}
                 for in_text in STATUS_IN_TEXT:
@@ -393,6 +466,13 @@ def build(seed: int, per_type: int) -> list[dict]:
                             "required_ids": sorted(query.required),
                         },
                     }
+                    if extra:
+                        shared["decoy_values"] = sorted(extra[i][1] for i in every)
+                        shared["older_exception"] = case_type == "exception-active" and any(
+                            by_id[i].assertion.created_at < by_id[o].assertion.created_at
+                            for i in every
+                            for o in by_id[i].assertion.overrides
+                        )
                     for arm in ARMS:
                         ordered = sorted(got[arm], key=rank.__getitem__)
                         case_id = hashlib.sha256(f"{item_id}:{arm}".encode()).hexdigest()[:16]
@@ -402,7 +482,8 @@ def build(seed: int, per_type: int) -> list[dict]:
                                 "arm": arm,
                                 "instruction": PRECEDENCE if arm == "L4P" else None,
                                 "delivered_documents": [
-                                    render(by_id[i], label, in_text) for i in ordered
+                                    render(by_id[i], label, in_text, extra.get(i))
+                                    for i in ordered
                                 ],
                                 **shared,
                             }
@@ -424,9 +505,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("out", type=Path, help="output JSONL file")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--per-type", type=int, default=20, help="base queries per case type")
+    parser.add_argument("--documents", choices=DOCUMENTS, default="long")
     args = parser.parse_args(argv)
-    rows = build(args.seed, args.per_type)
-    with args.out.open("w", encoding="utf-8") as stream:
+    rows = build(args.seed, args.per_type, args.documents)
+    with args.out.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
             stream.write(json.dumps(row, sort_keys=True) + "\n")
     print(json.dumps(summary(rows), indent=1))

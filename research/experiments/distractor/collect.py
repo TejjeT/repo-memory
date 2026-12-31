@@ -60,6 +60,7 @@ ROOT = HERE.parents[2]
 CODE = {
     "collect.py": HERE / "collect.py",
     "cases.py": HERE / "cases.py",
+    "documents.py": HERE / "documents.py",
     "score.py": HERE / "score.py",
     "ablation.py": HERE.parent / "delivery-ablation" / "ablation.py",
     "policy.py": ROOT / "src" / "repo_memory" / "policy.py",
@@ -75,6 +76,9 @@ HARNESS_OUTCOMES = ("incomplete", "timeout", "worker-failed", "provider-error", 
 PROMPT = (
     "You are given engineering documents retrieved for a question. Use only these\n"
     "documents. Answer with the requested values only, with no other words.\n\n"
+    "A document's scope is a path: organization/domain/system/repository. The document\n"
+    "covers every repository under that path and any other repository it says it also\n"
+    "applies to.\n\n"
     "{instruction}Documents:\n{documents}\n\nQuestion: {question}"
 )
 
