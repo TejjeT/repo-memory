@@ -1,4 +1,4 @@
-"""Collector for the distractor experiment (issue #43). DRAFT.
+"""Collector for the distractor experiment (issue #43).
 
     python collect.py prepare OUT --cases CASES.jsonl --model NAME \\
         --settings '{"effort": "medium", "max_tokens": 2048}' \\
@@ -62,6 +62,8 @@ CODE = {
     "cases.py": HERE / "cases.py",
     "documents.py": HERE / "documents.py",
     "score.py": HERE / "score.py",
+    "analyze.py": HERE / "analyze.py",
+    "PROTOCOL.md": HERE / "PROTOCOL.md",
     "ablation.py": HERE.parent / "delivery-ablation" / "ablation.py",
     "policy.py": ROOT / "src" / "repo_memory" / "policy.py",
 }
