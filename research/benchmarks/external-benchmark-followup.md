@@ -43,6 +43,11 @@ would be a reconstruction, not the benchmark.
   the targets file itself was not read. The dataset card warns that each
   repository's history folder includes the target's own trajectory; only
   earlier issues may be fed.
+  **Update 2026-12-28:** the file host is now reachable and the full dataset
+  was read. It does **not** include the paper's frozen verified experience, and
+  the harness does not ship it either. Every target has at least one earlier
+  trajectory, and the harness's leak checks pass on all 111. Details are in the
+  [protocol's release check](../experiments/external-benchmark/PROTOCOL.md#release-check-2026-12-28).
 - Per-target licences are recorded in a `license` column of the dataset
   (README), so reuse terms may vary by target.
 
