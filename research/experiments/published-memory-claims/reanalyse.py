@@ -128,9 +128,7 @@ def main(root):
         parts = []
         for doc in sessions[query["user_id"]]:
             split = doc["content"].split()
-            parts += [
-                (doc["id"], " ".join(split[i : i + 380])) for i in range(0, len(split), 350)
-            ]
+            parts += [(doc["id"], " ".join(split[i : i + 380])) for i in range(0, len(split), 350)]
         order = bm25(query["query"], [text for _, text in parts])
         for budget in budgets:
             used, got = 0.0, set()

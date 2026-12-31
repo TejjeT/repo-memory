@@ -1,8 +1,8 @@
 # Do published memory results still hold?
 
-Observed 2026-12-31. **Status: groundwork. No model was called and no paper has
-been replicated yet.** The proposed runs in section 4 need the maintainer's
-approval.
+Observed 2026-12-31. **Status: no paper has been replicated yet.** The maintainer
+approved one run of replication A (up to $15, 2026-12-31), to start after the
+second company-memory pilot. B and C are not approved.
 
 The question, from the maintainer: if this project's pilots find no real lift,
 can we re-test existing papers, such as Hindsight's, and see how they showed
@@ -124,8 +124,8 @@ Costs are API list prices
 
 ### A. LongMemEval with a fair search baseline (recommended first)
 
-Hindsight does not need to be installed, because the exact context it retrieved
-is published. Each of the 500 questions is answered four times by one model:
+Hindsight does not need to be installed, because the text it retrieved is
+published. Each of the 500 questions is answered four times by one model:
 
 | Arm | Context given to the model |
 |---|---|
@@ -148,8 +148,23 @@ match exactly one dated session.
   Anything else is inconclusive.
 - **Judge:** the same model for every arm, not told which arm it is grading. A
   person checks 50 disagreements before any result is reported.
-- **Limit:** the published paper used other models. This tests whether the claim
-  holds today, not whether the 2025 number was right.
+- **Limits:** the published paper used other models. This tests whether the claim
+  holds today, not whether the 2025 number was right. The vendor's run showed the
+  model a JSON version of the retrieved data that was not kept; arms 1 and 2 use
+  the published text version, so they may differ slightly from the vendor's run.
+- **How it runs:** [`replicate.py`](replicate.py) uses the benchmark's own answer
+  and grading prompts. All four arms of a question run together, so stopping at
+  the budget leaves a balanced sample.
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/vectorize-io/agent-memory-benchmark AMB
+git -C AMB sparse-checkout set data/longmemeval outputs/longmemeval src/memory_bench/dataset
+git -C AMB checkout f98e7c5a78f61a1f63fbfde71189f4d21dfcfbf2
+python replicate.py prepare OUT AMB
+python replicate.py run OUT /path/to/claude --stop-usd 15 --questions 1   # check
+python replicate.py run OUT /path/to/claude --stop-usd 15
+python replicate.py score OUT
+```
 
 ### B. The coding benchmark with a search arm
 
