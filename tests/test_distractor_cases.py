@@ -1,5 +1,6 @@
 """Checks for the draft distractor case generator and scorer (no model involved)."""
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -11,6 +12,8 @@ import pytest
 
 HERE = Path(__file__).resolve().parents[1] / "research/experiments/distractor"
 PER_TYPE = 2
+# The case file of the two 2026-12-30 pilots (seed 9).
+PILOT_CASES = "861c0276a9f77c1da590924e5712d05a1cf14ebe198e2369226094936bce9743"
 
 
 def _load(name, path):
@@ -31,9 +34,19 @@ def scorer():
     return _load("distractor_score", HERE / "score.py")
 
 
+@pytest.fixture(scope="module", params=["short", "long"])
+def style(request):
+    return request.param
+
+
 @pytest.fixture(scope="module")
-def rows(cases):
-    return cases.build(0, PER_TYPE)
+def rows(cases, style):
+    return cases.build(0, PER_TYPE, style)
+
+
+@pytest.fixture(scope="module")
+def long_rows(cases):
+    return cases.build(10, PER_TYPE, "long")
 
 
 def _items(rows):
@@ -43,10 +56,10 @@ def _items(rows):
     return grouped
 
 
-def test_generation_is_deterministic(cases, rows):
-    again = cases.build(0, PER_TYPE)
+def test_generation_is_deterministic(cases, rows, style):
+    again = cases.build(0, PER_TYPE, style)
     assert json.dumps(rows, sort_keys=True) == json.dumps(again, sort_keys=True)
-    other = cases.build(1, PER_TYPE)
+    other = cases.build(1, PER_TYPE, style)
     assert json.dumps(rows, sort_keys=True) != json.dumps(other, sort_keys=True)
 
 
@@ -132,6 +145,86 @@ def test_status_in_text_changes_text_but_not_metadata(rows):
         assert all("Status:" not in d["text"] for d in plain)
         assert all("Status:" in d["text"] for d in stated)
         assert [d["metadata"]["status"] for d in plain] == [d["metadata"]["status"] for d in stated]
+
+
+def test_short_documents_reproduce_the_pilot_cases(cases):
+    rows = cases.build(9, 2, "short")
+    text = "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows)
+    assert hashlib.sha256(text.encode()).hexdigest() == PILOT_CASES
+
+
+def _values(row, document):
+    found = set(re.findall(r"\b[vg]\d+\b", document["text"]))
+    return found - set(row["decoy_values"])
+
+
+def test_long_documents_can_be_solved_from_their_links_alone(long_rows):
+    for row in long_rows:
+        if row["arm"] not in ("L4", "RM"):
+            continue
+        documents = row["delivered_documents"]
+        replaced = {
+            ident
+            for d in documents
+            for ident in d["metadata"]["supersedes"] + d["metadata"]["overrides"]
+        }
+        answer = set()
+        for d in documents:
+            assert len(_values(row, d)) == 1  # one value besides the rejected option
+            if d["id"] not in replaced:
+                answer |= _values(row, d)
+        if row["question_kind"] == "setting":
+            answer = {v for v in answer if v.startswith("v")}
+        assert " ".join(sorted(answer)) == row["expected_answer"]
+
+
+def test_long_document_text_and_edit_dates_do_not_reveal_stale_rules(long_rows):
+    typed = [r for r in long_rows if r["arm"] == "L4" and r["case_type"] != "control"]
+    edited_later = 0
+    for row in typed:
+        expected = set(row["expected_answer"].split())
+        rules = [d for d in row["delivered_documents"] if "v" in "".join(_values(row, d))]
+        (governing,) = [d for d in rules if _values(row, d) & expected]
+        edited = governing["metadata"]["updated_at"]
+        edited_later += any(d["metadata"]["updated_at"] > edited for d in rules)
+        for d in row["delivered_documents"]:
+            assert d["metadata"]["created_at"] <= d["metadata"]["updated_at"] <= "2026-11-01"
+            assert not re.search(r"exempt|supersed|overrid|obsolete|outdated", d["text"], re.I) or (
+                row["status_in_text"]
+            )
+    assert 0 < edited_later < len(typed)
+
+
+def test_taking_the_newest_document_fails_for_every_second_exception(long_rows):
+    exceptions = [
+        r for r in long_rows if r["arm"] == "L4" and r["case_type"] == "exception-active"
+    ]
+    for row in exceptions:
+        newest = max(row["delivered_documents"], key=lambda d: d["metadata"]["created_at"])
+        right = _values(row, newest) == {row["expected_answer"]}
+        assert right != row["older_exception"]
+    assert sum(r["older_exception"] for r in exceptions) == len(exceptions) / 2
+
+
+def test_long_documents_are_the_same_in_every_item_of_a_base_query(long_rows):
+    seen = {}
+    for row in long_rows:
+        for d in row["delivered_documents"]:
+            if row["status_in_text"]:
+                continue
+            (value,) = _values(row, d)
+            key = (row["source"]["query_index"], value, d["metadata"]["created_at"])
+            assert seen.setdefault(key, d["text"]) == d["text"]
+
+
+def test_scorer_does_not_count_a_rejected_option_as_a_followed_distractor(scorer):
+    case = {
+        "expected_answer": "v2",
+        "decoy_values": ["v5"],
+        "delivered_documents": [{"text": "v2, not v5"}, {"text": "v9"}],
+    }
+    assert scorer.classify(case, "v5") == "other"
+    assert scorer.classify(case, "v9") == "followed-distractor"
 
 
 def test_scorer_counts_missing_as_wrong_and_splits_errors(scorer):

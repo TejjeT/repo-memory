@@ -10,10 +10,12 @@ dropped, de-duplicated and sorted. A case with no response is incorrect.
 Errors are split as:
 
 followed-distractor  the answer contains a value (vN or gN) that appears in a
-                     delivered document but is not part of the expected answer
+                     delivered document but is not part of the expected answer;
+                     values a document names only as not chosen (the case's
+                     ``decoy_values``) do not count here
 missed-complement    no such value, but a required guard (gN) is absent
-other                any other wrong answer (missing or invented setting,
-                     prose around the value, wrong format)
+other                any other wrong answer (missing or invented setting, a
+                     value named only as not chosen, prose around the value, wrong format)
 no-response          the case has no response
 """
 
@@ -58,7 +60,7 @@ def classify(case: dict, answer: str | None) -> str:
     delivered = set()
     for document in case["delivered_documents"]:
         delivered |= set(VALUE.findall(document["text"].lower()))
-    if given & (delivered - expected):
+    if given & (delivered - expected - set(case.get("decoy_values", ()))):
         return "followed-distractor"
     if any(v.startswith("g") for v in expected - given):
         return "missed-complement"
