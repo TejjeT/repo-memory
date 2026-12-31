@@ -1,10 +1,10 @@
 # Distractor sensitivity: protocol (issue #43)
 
-**Status: DRAFT v0.6 (2026-12-31). Not frozen; do not collect counted runs.**
+**Status: DRAFT v0.7 (2026-12-31). Not frozen; do not collect counted runs.**
 The pilot passed its gate on Claude Sonnet 5.6 and failed it on Claude Haiku 5.5
 (2026-12-30, "Pilot record" below). The documents and the prompt were revised on
-2026-12-31 and have not been shown to a model. Before freezing, they must pass a
-new pilot and the open items under "Not decided yet" must be closed. Written 2026-12-03; design decisions
+2026-12-31, and both models then passed the gate. Before freezing, the open items
+under "Not decided yet" must be closed. Written 2026-12-03; design decisions
 recorded 2026-12-04 under the maintainer's delegation (reversible); collector,
 sampling settings and pilot gate revised 2026-12-28; Claude Code chosen as the
 channel 2026-12-29. Apart from the pilot record, numbers below are design
@@ -446,14 +446,40 @@ revision should state how scope applies. Both pilots also suggest that these
 documents are too easy for stale rules to mislead either model, so a full study
 on them would mostly confirm that. This is a reading of small samples.
 
-### Next pilot (not approved)
+### Second pilot record (2026-12-31)
 
-Seed 10, K = 2, long documents, the revised prompt, both models: 440 calls. The
-same gate applies. Prompts total about 528,000 characters per model. At the ratio
-seen in the Sonnet pilot (2.17 characters per token, with Claude Code's added text)
-that is about 373,000 input tokens per model, or roughly $0.85 at list price for
-Sonnet and $0.07 for Haiku if output stays as in the pilots. The full proposal
-would be about 7.4 million input tokens per model, roughly $17 for Sonnet.
+Not a counted result. Long documents, the revised prompt, seed 10, K = 2, 220 calls
+per model at commit `15221d5`, with the same computer, login, settings and Claude
+Code version as the first pilots. Receipts stay on that computer.
+
+**Gate passed for both models:** 440 of 440 calls receipted, with no malformed
+answers, harness failures, control errors or model mismatches.
+
+| Correct of 44 | L4 | L4P | L5 | RM | oracle |
+|---|---|---|---|---|---|
+| Claude Sonnet 5.6 | 44 | 44 | 26 | 44 | 44 |
+| Claude Haiku 5.5 | 44 | 44 | 26 | 44 | 44 |
+
+- **No `L4` errors again,** in either text condition, at any distractor count, or
+  for exceptions older than their rule. By the rule against tuning, the documents
+  are not made harder again.
+- **All 18 `L5` misses per model lacked a required document:** 12 complement items
+  and 6 items whose exception is older than the rule. This follows from how those
+  cases are built, so it measures delivery, not the model. The scorer labels the
+  6 as `followed-distractor`, because the newer rule was all that was delivered.
+- Haiku's "none" and empty answers did not return. Documents, prompt and seed all
+  changed, so the cause is not identified.
+- Usage, input / output tokens: Sonnet 327,984 / 12,806 ($0.78 at list price);
+  Haiku 332,604 / 49,504 ($0.06). At this rate the full proposal of 4,400 calls is
+  about $15.70 for Sonnet and $1.20 for Haiku.
+
+**What can be said so far.** Across both pilots each model answered 72 typed `L4`
+items without error. Those items come from only 12 base queries per model, and with
+no errors in 12 independent units the 95% upper bound on the error rate is still
+about 22%. The pilots therefore point toward "filters are adequate" but do not
+establish it at the 5-point margin. They also cover only documents whose
+`supersedes` and `overrides` links are complete; every item can be solved from those
+links.
 
 ## Randomization, blinding and evidence
 
@@ -550,6 +576,7 @@ Design choices that follow from recent work:
   specified above but not written, and `score.py` does not yet split results by
   status-in-text. Both are needed before freezing.
 - **Protocol hash:** `collect.py` does not yet record this file's hash.
-- **Next pilot:** approval for 440 calls on the revised documents and prompt.
-- Later, separate studies: off-topic retrieval noise; calibrated instead of
+- **Size and arms:** whether to run the full proposal, or only `L4`, `L5` and `RM`
+  (2,640 calls per model), since `L4P` cannot improve on an `L4` without errors.
+- Later, separate studies: documents whose links are missing or one-sided; off-topic retrieval noise; calibrated instead of
   balanced case frequencies; stale exposure under restriction (#44).
