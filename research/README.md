@@ -100,3 +100,5 @@ assesses what this and the earlier ties mean for papers and patents.
 - [Do published memory results still hold?](experiments/published-memory-claims/README.md)
   (2026-12-31, no model called): how Hindsight, Mem0 and Zep showed value, a
   re-analysis of Hindsight's published answers, and proposed replications.
+- [Hindsight profile](open-source/hindsight.md) (2026-12-10): how it stores,
+  recalls and corrects memories, and how it differs from repo-memory.
