@@ -9,7 +9,7 @@ the tests. Predictions and drop rules were [committed first](PREDICTIONS.md).
 |---|---|---|
 | A. Look forward: search again from the old record, among later records only | No better than ordinary query expansion | Dropped |
 | B. Review cover: one "under review" flag for hidden replacements, real reviews and spot checks | No silent use of replaced rules; attacker held to the 20% cap; 3.8% of sound rules flagged extra | Kept, simulation only |
-| C. Recall notices: record which rules shaped each merged change, then notify owners when a rule changes | Not tested | Proposed next |
+| C. Recall notices: record which rules shaped each merged change, then notify owners when a rule changes | [Tested with agents](../recall-notices/results/PILOT-1.md): code search already found every affected change | Dropped |
 
 ## A. Look-forward check
 

@@ -4,7 +4,8 @@ When a rule changes, can a record of which rules shaped each merged change find
 affected code that search misses? Plan, decision rules and predictions, written
 first: [PREDICTIONS.md](PREDICTIONS.md).
 
-**Status: built and checked without a model. The pilot has not run yet.**
+**Result (2026-12-31): dropped.** Code search found every affected change, so the
+record had nothing to add: [results/PILOT-1.md](results/PILOT-1.md).
 
 | File | What it is |
 |---|---|
@@ -20,4 +21,4 @@ python recall_pilot.py run OUT --worker '["/abs/python", "/abs/recall_worker.py"
 python recall_pilot.py score OUT
 ```
 
-`run` calls a paid model. One pilot of up to $15 was approved on 2026-12-31.
+`run` calls a paid model. The one approved pilot has been used.
