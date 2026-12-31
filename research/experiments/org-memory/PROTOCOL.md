@@ -1,8 +1,10 @@
 # Does company memory help? Protocol (Draft)
 
-Extends issue #33. **Status: DRAFT v0.3, 2026-12-31. Not frozen.** Pilot 1
+Extends issue #33. **Status: DRAFT v0.4, 2026-12-31. Not frozen.** Pilot 1
 ran on v0.1 and [failed the `records` gate](results/PILOT-1.md): plain search
-already solves these cases. Pilot 2 (section 4a) uses harder ones. The maintainer's goal, in their words: determine the
+already solves these cases. Pilot 2 (section 4a) used harder ones and
+[failed it again at 100%](results/PILOT-2.md). Stage 2 should not be built as
+planned below. The maintainer's goal, in their words: determine the
 effectiveness of long-term memory and context repositories for enterprises.
 
 ## 1. What is already known, and what is not
@@ -96,6 +98,8 @@ lagged and a current batch on `change` cases measures what neglected memory
 costs. This is reported beside claim 1, not mixed into it.
 
 ## 4a. Pilot 2: harder records
+
+**Result: [search solved all of them](results/PILOT-2.md).**
 
 Written before pilot 2 ran. Same arms, gates and agent; 12 new cases (10 rule
 cases, 2 controls) in a larger version of the organization (`hard_org.py`,

@@ -195,7 +195,9 @@ patent filing. The plan is #38.
     searchable records. [Pilot 1](../research/experiments/org-memory/results/PILOT-1.md)
     (2026-12-30, 96 trials): code only 0/18; records, context repository and
     repo-memory 16/18 each. Search alone was too strong for the cases to
-    separate them, so harder cases are needed before the main stage.
+    separate them. [Pilot 2](../research/experiments/org-memory/results/PILOT-2.md)
+    (2026-12-31, 96 trials, messier records): 0/20 against 20/20 for each of the
+    three. Search left curation nothing to add for Claude Sonnet 5.6.
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).
