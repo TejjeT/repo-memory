@@ -95,7 +95,7 @@ def fetch(out: Path) -> None:
                 name, text = record(mr)
                 path = out / "records" / name
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text, encoding="utf-8")
+                path.write_text(text, encoding="utf-8", newline="\n")
     raw = _get("repository/archive.tar.gz", path="doc/development", sha=DOCS_COMMIT)
     with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
         for member in tar:

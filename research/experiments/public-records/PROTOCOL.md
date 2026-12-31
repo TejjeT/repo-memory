@@ -1,6 +1,9 @@
-# Does a real company's context repository beat searching its records? Plan (Draft)
+# Does a real company's context repository beat searching its records? Plan
 
-Extends issue #33. **Status: DRAFT v0.1, 2026-12-31. No model has been called.**
+Extends issue #33. **Status: v0.2, 2026-12-31, frozen for the pilot. No
+model has been called.** Each batch records a checksum of this file, the cases, the
+runner and the fetched records, and refuses to continue if one changes.
+
 It follows [two pilots on an invented company](../org-memory/PROTOCOL.md) in
 which searching raw records matched curated memory every time.
 
@@ -98,7 +101,7 @@ rule cases this pilot supports no verdict. A gain is worth paying for from
 14 cases x 4 arms x 2 repeats = **112 trials**, Claude Sonnet 5.6, medium effort,
 through the signed-in Claude Code. Pilot 2 cost about $0.05 per trial with 1,130
 short records. Real pages and merge requests are longer, so we guess $0.05 to
-$0.25 per trial, or **$6 to $28**. Proposed stop: **$30**. It counts against the
+$0.25 per trial, or **$6 to $28**. Stop: **$30**. It counts against the
 plan's limits.
 
 ## 6. Limits
@@ -116,12 +119,15 @@ plan's limits.
 
 ## 7. Before any model is called
 
-- [ ] Maintainer reviews the 12 rules and approves the spend.
-- [ ] Connect the cases to the existing runner. The 26,000 files are shared by
-      all trials instead of copied, so the runner must prove after each trial that
-      they are unchanged.
+- [x] Maintainer approved the pilot, up to $30 (2026-12-31), with the 12 rules in
+      front of them. No separate review of each rule was recorded.
+- [x] Connect the cases to the existing runner: [run.py](run.py). All trials read
+      one shared copy of the 26,000 files. After every trial the runner compares
+      each file's size and modification time with the start and stops on any
+      difference. The full checksum is checked before every command.
 - [ ] Rerun the confinement test on the computer that runs the pilot.
-- [ ] Freeze this file, the cases and the checksum of the fetched records.
+- [ ] Fetch and seal the records there.
+- [ ] One trial first, then the rest.
 
 Fetched text stays out of this repository; [sources.py](sources.py) downloads it
 again and leaves out author names and mentions. The guidelines are pinned to

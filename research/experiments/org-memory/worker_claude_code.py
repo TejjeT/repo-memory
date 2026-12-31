@@ -33,8 +33,9 @@ OVERRIDES = {
 }
 
 
-def command(claude: str, repo: Path, mcp_config: str | None) -> list[str]:
+def command(claude: str, repo: Path, mcp_config: str | None, shared=()) -> list[str]:
     sources = [str(p) for p in (repo.parent / "records", repo.parent / "context") if p.is_dir()]
+    sources += [str(p) for p in shared]
     argv = [claude, "-p", "--model", MODEL, "--effort", EFFORT, "--restricted",
             "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
             "--tools", FILE_TOOLS, "--permission-mode", "acceptEdits",
@@ -81,9 +82,9 @@ def outcome(stdout: str, memory_expected: bool) -> tuple[int, dict]:
 
 
 def call(claude: str, repo: Path, prompt: str, mcp_config: str | None,
-         env: dict[str, str]) -> tuple[int, dict, str]:
-    done = subprocess.run(command(claude, repo, mcp_config), input=prompt, cwd=repo, env=env,
-                          capture_output=True, text=True, encoding="utf-8", check=False)
+         env: dict[str, str], shared=()) -> tuple[int, dict, str]:
+    done = subprocess.run(command(claude, repo, mcp_config, shared), input=prompt, cwd=repo,
+                          env=env, capture_output=True, text=True, encoding="utf-8", check=False)
     sys.stderr.write(done.stderr)
     code, usage = outcome(done.stdout, bool(mcp_config))
     return code, usage, done.stdout
@@ -92,7 +93,8 @@ def call(claude: str, repo: Path, prompt: str, mcp_config: str | None,
 def main() -> None:
     (claude,) = sys.argv[1:]
     code, usage, stdout = call(claude, Path.cwd(), sys.stdin.read(),
-                               os.environ.get("ORG_MCP_CONFIG"), environment())
+                               os.environ.get("ORG_MCP_CONFIG"), environment(),
+                               json.loads(os.environ.get("ORG_SOURCES", "[]")))
     sys.stdout.write(stdout)
     Path(os.environ["ORG_USAGE_FILE"]).write_text(json.dumps(usage), encoding="utf-8")
     raise SystemExit(code)

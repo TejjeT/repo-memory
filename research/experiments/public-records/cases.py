@@ -36,6 +36,14 @@ class Case:
     page: str | None = None  # page of doc/development that states it
     giveaways: tuple[str, ...] = field(default=())  # must not be in the task or starter
 
+    @property
+    def kind(self) -> str:
+        return self.stratum
+
+    @property
+    def repository(self) -> str:
+        return "gitlab"
+
 
 def outcome(case: Case, files: Files) -> str:
     try:
