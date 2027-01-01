@@ -1,7 +1,7 @@
 # Do notes distilled from the records beat searching the records? Plan for pilot 2
 
-Extends issue #33. **Status: v1.0, 2027-01-01, frozen on the first paid call. No model has
-been called.** It follows [pilot 1](results/PILOT-1.md), where agents searching 26,042
+Extends issue #33. **Status: v1.0, 2027-01-01, frozen for the run.
+[Pilot 2](results/PILOT-2.md) ran the same day.** It follows [pilot 1](results/PILOT-1.md), where agents searching 26,042
 merge requests met the rule in only 1 of 8 trials when GitLab's guidelines did not state it.
 
 ## 1. Question
@@ -100,7 +100,7 @@ slightly.
 ## 7. Order of work
 
 - [x] Cases, distilling step, runner and tests, without a model.
-- [ ] Approval for both steps, up to $40 together.
-- [ ] `distill.py prepare`, then `run` with `--limit 1` to check the format, then the rest.
-- [ ] `distill.py write`, `run.py captured`, and `run.py seal --pilot 2`.
-- [ ] `run.py prepare --pilot 2 --repeats 2 --seed 5`, one trial, then the rest.
+- [x] Maintainer approved both steps, up to $40 together (2027-01-01).
+- [x] `distill.py prepare`, then `run` with `--limit 1` to check the format, then the rest.
+- [x] `distill.py write`, `run.py captured`, and `run.py seal --pilot 2`.
+- [x] `run.py prepare --pilot 2 --repeats 2 --seed 5`, one trial, then the rest.
