@@ -203,6 +203,9 @@ patent filing. The plan is #38.
     (2027-01-01, 112 trials): on 8 documented rules the guidelines got 15/16 and
     searching merge requests 12/16; on 4 undocumented rules search found the rule
     in 1 of 8 trials. Too small for a verdict, and one case was invalid.
+    [Pilot 2](../research/experiments/public-records/PROTOCOL-2.md) is built and not
+    run: 40 rules stated only in merge requests, and notes distilled from all 26,042
+    of them by a cheap model, against searching them directly.
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).

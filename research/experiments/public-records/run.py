@@ -6,6 +6,9 @@
     python run.py run OUT SOURCES --stop-usd 30 --worker-command '["...", "...", "..."]'
     python run.py score OUT SOURCES
 
+``--pilot 2`` on every command uses the cases of ``cases_2.py`` and the notes that
+``distill.py`` wrote from the same records, in place of the guidelines.
+
 The batch loop, spending stop and Claude Code worker are those of ``org-memory``.
 All trials read one shared copy of the sources. ``seal`` records its checksum;
 the run stops if a trial changes any file, and starts only if the content still
@@ -18,17 +21,19 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import statistics
 import sys
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "org-memory"
-ARMS = {"code": (), "records": ("records",), "docs": ("docs",), "both": ("records", "docs")}
 _TELL = {
     "records": "Descriptions of the merge requests merged since mid-September 2026 are in {}.",
     "docs": "The company's development guidelines are in {}.",
+    "notes": "The company's engineering notes, taken from merged changes, are in {}.",
 }
 
 
@@ -57,31 +62,69 @@ def _engine():
 
 
 cases = _module("public_records_cases", HERE / "cases.py")
+sys.modules["cases"] = cases  # cases_2.py builds on it
+cases_2 = _module("public_records_cases_2", HERE / "cases_2.py")
+del sys.modules["cases"]
 engine, analyze = _engine()
 
 
-def _files(sources: Path) -> list[Path]:
-    return sorted(p for kind in ("records", "docs") for p in (sources / kind).rglob("*")
-                  if p.is_file())
+@dataclass(frozen=True)
+class Pilot:
+    name: str
+    cases: tuple
+    arms: dict[str, tuple[str, ...]]
+    seal: str
+    files: tuple[str, ...]
+    groups: dict[str, tuple[str, ...]]  # reported name -> kinds of case
+    contrasts: tuple[tuple[str, str], ...]
+
+    @property
+    def kinds(self) -> tuple[str, ...]:
+        return self.arms["both"]
 
 
-def checksum(sources: Path) -> str:
+PILOT_1 = Pilot(
+    name="pilot-1",
+    cases=tuple(cases.CASES),
+    arms={"code": (), "records": ("records",), "docs": ("docs",), "both": ("records", "docs")},
+    seal="seal.json", files=("cases.py", "run.py", "PROTOCOL.md"),
+    groups={"documented": ("documented",), "undocumented": ("undocumented",)},
+    contrasts=(("docs", "records"), ("both", "records"), ("both", "docs")))
+PILOT_2 = Pilot(
+    name="pilot-2",
+    cases=tuple(cases_2.CASES),
+    arms={"code": (), "records": ("records",), "notes": ("notes",), "both": ("records", "notes")},
+    seal="seal-2.json",
+    files=("cases.py", "cases_2.py", "distill.py", "run.py", "PROTOCOL-2.md"),
+    groups={"all rules": ("convention", "permission"), "convention": ("convention",),
+            "permission": ("permission",)},
+    contrasts=(("notes", "records"), ("both", "records"), ("both", "notes")))
+PILOTS = {1: PILOT_1, 2: PILOT_2}
+
+
+def _files(sources: Path, pilot: Pilot) -> list[Path]:
+    return sorted(p for kind in pilot.kinds for p in (sources / kind).rglob("*") if p.is_file())
+
+
+def checksum(sources: Path, pilot: Pilot = PILOT_1) -> str:
     total = hashlib.sha256()
-    for path in _files(sources):
+    for path in _files(sources, pilot):
         total.update(path.relative_to(sources).as_posix().encode() + b"\0")
         total.update(hashlib.sha256(path.read_bytes()).digest())
     return total.hexdigest()
 
 
-def _glance(sources: Path) -> dict[str, tuple[int, int]]:
-    return {str(p): (s.st_size, s.st_mtime_ns) for p in _files(sources) for s in (p.stat(),)}
+def _glance(sources: Path, pilot: Pilot) -> dict[str, tuple[int, int]]:
+    return {str(p): (s.st_size, s.st_mtime_ns)
+            for p in _files(sources, pilot) for s in (p.stat(),)}
 
 
-def build(case, arm: str, dest: Path, private: Path, *, sources: Path, **_) -> Path:
+def build(case, arm: str, dest: Path, private: Path, *, sources: Path,
+          pilot: Pilot = PILOT_1, **_) -> Path:
     if dest.exists():
         raise FileExistsError(dest)
     repo = dest / case.repository
-    tell = "\n".join(_TELL[k].format((sources / k).as_posix()) for k in ARMS[arm])
+    tell = "\n".join(_TELL[k].format((sources / k).as_posix()) for k in pilot.arms[arm])
     files = {**case.starter, "AGENTS.md": f"# GitLab\n\nPart of the GitLab codebase.\n\n{tell}\n"}
     for name, text in files.items():
         path = repo / name
@@ -96,27 +139,46 @@ def score(case, repo: Path) -> str:
     return cases.outcome(case, files)
 
 
-def study(sources: Path):
+def study(sources: Path, pilot: Pilot = PILOT_1):
     sources = sources.resolve()
-    before = _glance(sources)
-    own = ("cases.py", "run.py", "PROTOCOL.md")
+    before = _glance(sources, pilot)
     shared = ("run.py", "analyze.py", "worker_claude_code.py")
     return engine.Study(
-        by_id={c.id: c for c in cases.CASES}, sets={"pilot-1": cases.CASES}, arms=tuple(ARMS),
-        build=lambda *a, **kw: build(*a, sources=sources, **kw), score=score,
-        files=(*(HERE / n for n in own), sources / "seal.json", *(ENGINE / n for n in shared)),
-        sources=lambda arm: [sources / k for k in ARMS[arm]],
-        unchanged=lambda: _glance(sources) == before)
+        by_id={c.id: c for c in pilot.cases}, sets={pilot.name: pilot.cases},
+        arms=tuple(pilot.arms),
+        build=lambda *a, **kw: build(*a, sources=sources, pilot=pilot, **kw), score=score,
+        files=(*(HERE / n for n in pilot.files), sources / pilot.seal,
+               *(ENGINE / n for n in shared)),
+        sources=lambda arm: [sources / k for k in pilot.arms[arm]],
+        unchanged=lambda: _glance(sources, pilot) == before)
 
 
-def report(rows: list[dict]) -> str:
-    out = ["| Arm | Documented rules | Undocumented rules | Controls | Cost | Median seconds |",
-           "|---|---|---|---|---|---|"]
-    for arm in ARMS:
+def captured(sources: Path) -> dict[str, str]:
+    """Whether the notes hold each rule: from its own change, from another, or not at all.
+
+    It looks for the text in ``cases_2.TRACES``, so a match still has to be read.
+    """
+    lines = [line for p in (sources / "notes").glob("*.md")
+             for line in p.read_text(encoding="utf-8").splitlines() if line.startswith("- 20")]
+    found = {}
+    for case in cases_2.CASES:
+        if case.kind == "control":
+            continue
+        named = [x for x in lines if re.search(cases_2.TRACES[case.id], x)]
+        own = any(f"[!{case.source}]" in x for x in named)
+        found[case.id] = "own change" if own else "another change" if named else "missing"
+    return found
+
+
+def report(rows: list[dict], pilot: Pilot = PILOT_1) -> str:
+    groups = pilot.groups | {"controls": ("control",)}
+    out = [f"| Arm | {' | '.join(groups)} | Cost | Median seconds |",
+           "|---" * (len(groups) + 3) + "|"]
+    for arm in pilot.arms:
         mine = [r for r in rows if r["arm"] == arm]
         cells = []
-        for kind in ("documented", "undocumented", "control"):
-            seen = Counter(r["outcome"] for r in mine if r["kind"] == kind)
+        for kinds in groups.values():
+            seen = Counter(r["outcome"] for r in mine if r["kind"] in kinds)
             cells.append(f"{seen['correct']}/{seen.total()}")
         cost = sum(r["cost_usd"] or 0 for r in mine)
         seconds = statistics.median(r["seconds"] or 0 for r in mine)
@@ -124,22 +186,24 @@ def report(rows: list[dict]) -> str:
     unfinished = sum(r["outcome"] == "incomplete" for r in rows)
     out.append(f"\n{unfinished} of {len(rows)} trials did not finish and count as not correct.")
     if unfinished < len(rows):
-        for kind in ("documented", "undocumented"):
-            for a, b in (("docs", "records"), ("both", "records"), ("both", "docs")):
-                c = analyze.contrast(rows, a, b, kinds=(kind,))
-                out.append(f"\n{kind}: {a} minus {b}: {100 * c['difference']:+.0f} points "
-                           f"({c['cases']} cases): {c['verdict']}")
+        for name, kinds in pilot.groups.items():
+            for a, b in pilot.contrasts:
+                c = analyze.contrast(rows, a, b, kinds=kinds)
+                out.append(f"\n{name}: {a} minus {b}: {100 * c['difference']:+.0f} points "
+                           f"({100 * c['low']:+.0f} to {100 * c['high']:+.0f}, "
+                           f"{c['cases']} cases): {c['verdict']}")
     return "\n".join(out)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    sub.add_parser("seal").add_argument("sources", type=Path)
-    for action in ("prepare", "run", "score"):
+    for action in ("seal", "captured", "prepare", "run", "score"):
         p = sub.add_parser(action)
-        p.add_argument("out", type=Path)
+        if action in ("prepare", "run", "score"):
+            p.add_argument("out", type=Path)
         p.add_argument("sources", type=Path)
+        p.add_argument("--pilot", type=int, choices=PILOTS, default=1)
         if action == "prepare":
             p.add_argument("--repeats", type=int, required=True)
             p.add_argument("--seed", type=int, required=True)
@@ -148,25 +212,32 @@ def main() -> None:
             p.add_argument("--timeout", type=float, default=900)
             p.add_argument("--stop-usd", type=float, required=True)
     a = parser.parse_args()
-    seal = a.sources / "seal.json"
+    pilot = PILOTS[a.pilot]
+    seal = a.sources / pilot.seal
     if a.action == "seal":
         if seal.exists():
             raise SystemExit("already sealed")
-        seal.write_text(json.dumps({"files": len(_files(a.sources)),
-                                    "sha256": checksum(a.sources)}) + "\n", encoding="utf-8")
+        if missing := [k for k in pilot.kinds if not (a.sources / k).is_dir()]:
+            raise SystemExit(f"nothing to seal in {', '.join(missing)}")
+        seal.write_text(json.dumps({"files": len(_files(a.sources, pilot)),
+                                    "sha256": checksum(a.sources, pilot)}) + "\n",
+                        encoding="utf-8")
         print(seal.read_text(encoding="utf-8").strip())
         return
-    if json.loads(seal.read_text(encoding="utf-8"))["sha256"] != checksum(a.sources):
+    if json.loads(seal.read_text(encoding="utf-8"))["sha256"] != checksum(a.sources, pilot):
         raise SystemExit("the sources no longer match their seal")
-    s = study(a.sources)
+    if a.action == "captured":
+        print(json.dumps(captured(a.sources), indent=1))
+        return
+    s = study(a.sources, pilot)
     if a.action == "prepare":
-        made = engine.prepare(a.out, repeats=a.repeats, seed=a.seed, study=s)
+        made = engine.prepare(a.out, repeats=a.repeats, seed=a.seed, cases=pilot.name, study=s)
         print(f"{len(made['trials'])} trials prepared")
     elif a.action == "run":
         ended = engine.run(a.out, a.worker_command, a.timeout, a.stop_usd, study=s)
         print(f"{ended}: ${engine.spent(a.out, s):.2f} recorded so far")
     else:
-        print(report(engine.score_all(a.out, s)))
+        print(report(engine.score_all(a.out, s), pilot))
 
 
 if __name__ == "__main__":

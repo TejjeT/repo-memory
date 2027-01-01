@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import threading
@@ -73,10 +74,10 @@ def test_a_batch_runs_and_each_arm_reads_only_its_sources(tmp_path, sources):
     assert run.engine.run(out, command, 60, study=study) == "done"
     for t in made["trials"]:
         said = (out / "private" / t["trial"] / "stdout.txt").read_text().strip()
-        assert said == str(sorted(run.ARMS[t["arm"]]))
+        assert said == str(sorted(run.PILOT_1.arms[t["arm"]]))
     rows = run.engine.score_all(out, study)
     assert {r["outcome"] for r in rows} == {"broken"}
-    assert "documented: docs minus records: +0 points (8 cases)" in run.report(rows)
+    assert "documented: docs minus records: +0 points (+0 to +0, 8 cases)" in run.report(rows)
 
 
 def test_nothing_from_the_study_is_in_a_workspace(tmp_path, sources):
@@ -172,3 +173,154 @@ def _sse(block: dict, stop: str) -> bytes:
               {"type": "message_delta", "delta": {"stop_reason": stop, "stop_sequence": None},
                "usage": {"output_tokens": 1}}, {"type": "message_stop"}]
     return "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events).encode()
+
+
+# --- second pilot: more rules, and notes distilled from the same records -----
+
+_spec = importlib.util.spec_from_file_location("public_records_distill", STUDY / "distill.py")
+distill = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(distill)
+SECOND = run.cases_2.CASES
+
+
+@pytest.mark.parametrize("case", SECOND, ids=lambda c: c.id)
+def test_the_second_checks_tell_outcomes_apart_and_give_nothing_away(case):
+    assert cases.outcome(case, case.reference) == "correct"
+    assert cases.outcome(case, case.starter) == cases.outcome(case, {}) == "broken"
+    if case.kind != "control":
+        assert cases.outcome(case, case.naive) == "missed_rule"
+        assert case.giveaways and case.rule and case.source
+    seen = (case.prompt + "\n".join(case.starter.values())).lower()
+    assert not [g for g in case.giveaways if g.lower() in seen]
+
+
+def test_the_second_pilot_has_enough_rules_for_a_verdict():
+    assert len({c.id for c in SECOND}) == len(SECOND)
+    assert sum(c.kind != "control" for c in SECOND) >= run.analyze.MIN_CASES
+
+
+def _record(root, number, day, body):
+    path = root / f"records/{day[:7]}/{number}-x.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"# Change {number}\n\n!{number} | merged {day} | backend\n\n{body}\n",
+                    encoding="utf-8")
+
+
+FAKE_CLAUDE = """
+import json, re, sys
+text = sys.stdin.read()
+rows = [{"change": int(n), "topic": "backend", "rule": f"Use the new call from {n}."}
+        for n in re.findall(r'<change id="(\\d+)">', text)]
+rows += [{"change": 999, "topic": "backend", "rule": "Not in this batch."}, {"done": True}]
+print(json.dumps({"result": "\\n".join(map(json.dumps, rows)), "total_cost_usd": 0.01,
+                  "modelUsage": {"m": {}}}))
+"""
+
+
+@pytest.fixture
+def distilled(tmp_path, monkeypatch):
+    monkeypatch.setattr(distill, "BATCH_CHARS", 120)
+    root, out, fake = tmp_path / "sources", tmp_path / "distilled", tmp_path / "fake.py"
+    _record(root, 1, "2026-10-02", "First.")
+    _record(root, 2, "2026-12-01", "Second.")
+    _record(root, 3, "2026-11-01", "Third.")
+    fake.write_text(FAKE_CLAUDE, encoding="utf-8")
+    distill.prepare(out, root)
+    return root, out, [sys.executable, str(fake)]
+
+
+def test_notes_are_dated_linked_and_newest_first(distilled):
+    root, out, claude = distilled
+    assert distill.run(out, claude, stop_usd=1) == "done"
+    batches = len(distill.plan_of(out)["batches"])
+    assert batches > 1 and distill.spent(out) == pytest.approx(0.01 * batches)
+    assert distill.write(out, root) == {"rejected_lines": batches, "unfinished_batches": 0,
+                                        "rules": 3, "changes_with_a_rule": 3}
+    lines = (root / "notes/backend.md").read_text(encoding="utf-8").splitlines()[2:]
+    assert [line[2:12] for line in lines] == ["2026-12-01", "2026-11-01", "2026-10-02"]
+    assert lines[0].endswith("[!2](https://gitlab.com/gitlab-org/gitlab/-/merge_requests/2): "
+                             "Use the new call from 2.")
+    assert set(run.captured(root).values()) == {"missing"}
+
+
+def test_distilling_stops_at_the_budget_and_goes_on_after_a_pause(distilled):
+    root, out, claude = distilled
+    assert distill.run(out, claude, stop_usd=0) == "budget"
+    assert distill.run(out, [sys.executable, "-c", "print('no sign-in')"], 1) == "paused"
+    with pytest.raises(SystemExit, match="has not been read"):
+        distill.write(out, root)
+    assert distill.run(out, claude, stop_usd=1) == "done"
+
+
+def test_an_answer_without_its_last_line_is_read_once_more(distilled):
+    _, out, _ = distilled
+    short = [sys.executable, "-c", "print('{\"result\": \"\", \"total_cost_usd\": 0.01}')"]
+    assert distill.run(out, short, stop_usd=1, limit=1) == "done"
+    assert distill.spent(out) == pytest.approx(0.02)
+
+
+def test_trimming_keeps_what_follows_a_template_section():
+    text, cut = distill.trim("# T\n\n## How to set up and validate locally\n\n### Step\n"
+                             "```shell\n# run\n```\n<!-- hidden -->\n## Rule\n\nUse `x`.\n")
+    assert text == "# T\n\n## Rule\n\nUse `x`." and not cut
+
+
+def test_the_distilling_prompt_names_no_rule_of_the_study():
+    traces = run.cases_2.TRACES
+    assert set(traces) == {c.id for c in SECOND if c.kind != "control"}
+    assert not [k for k, v in traces.items() if re.search(v, distill.SYSTEM, re.I)]
+
+
+def test_the_second_pilot_offers_records_and_notes(tmp_path, sources):
+    (sources / "notes").mkdir()
+    (sources / "notes/backend.md").write_text("# Backend\n", encoding="utf-8")
+    (sources / "seal-2.json").write_text("{}", encoding="utf-8")
+    assert run.checksum(sources) == json.loads((sources / "seal.json").read_text())["sha256"]
+    study, out = run.study(sources, run.PILOT_2), tmp_path / "batch"
+    made = run.engine.prepare(out, repeats=1, seed=5, cases="pilot-2", study=study)
+    assert len(made["trials"]) == len(SECOND) * 4
+    command = _worker(tmp_path, "print(sorted(p.name for p in shared))\n")
+    assert run.engine.run(out, command, 60, study=study) == "done"
+    for t in made["trials"]:
+        said = (out / "private" / t["trial"] / "stdout.txt").read_text().strip()
+        assert said == str(sorted(run.PILOT_2.arms[t["arm"]]))
+    report = run.report(run.engine.score_all(out, study), run.PILOT_2)
+    assert "all rules: notes minus records: +0 points (+0 to +0, 40 cases)" in report
+
+
+@pytest.mark.skipif(not shutil.which("claude"), reason="Claude Code is not installed")
+def test_installed_claude_code_distills_without_tools(tmp_path):
+    """A local stand-in plays the model, so nothing is billed."""
+    rule = '{"change": 7, "topic": "api", "rule": "Use `x`."}\n{"done": true}'
+    bodies = []
+
+    class Model(BaseHTTPRequestHandler):
+        def do_POST(self):
+            bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            data = _sse({"type": "text", "text": rule}, "end_turn")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    env = distill._environment() | {
+        "ANTHROPIC_BASE_URL": f"http://127.0.0.1:{server.server_port}",
+        "ANTHROPIC_API_KEY": "stand-in", "NO_PROXY": "127.0.0.1",
+        "CLAUDE_CONFIG_DIR": str(tmp_path / "config")}
+    try:
+        got = distill.read(distill.command(shutil.which("claude")), '<change id="7">A</change>',
+                           [7], env, str(tmp_path))
+    finally:
+        server.shutdown()
+    assert got["state"] == "finished", got
+    assert distill.parse(got["text"], [7])["rules"] == [
+        {"change": 7, "topic": "api", "rule": "Use `x`."}]
+    asked = [b for b in bodies if '<change id=\\"7\\">' in json.dumps(b.get("messages"))]
+    assert asked and all(b["model"] == distill.MODEL and not b.get("tools") for b in asked)
+    assert distill.SYSTEM in "\n".join(x["text"] for x in asked[-1]["system"])
