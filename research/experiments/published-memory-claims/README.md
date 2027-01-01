@@ -1,8 +1,9 @@
 # Do published memory results still hold?
 
-Observed 2026-12-31. **Status: no paper has been replicated yet.** The maintainer
-approved one run of replication A (up to $15, 2026-12-31), to start after the
-second company-memory pilot. B and C are not approved.
+Observed 2026-12-31. **Status (2027-01-01): replication A has run once on Claude
+Haiku 5.5.** Its scores are not reported here yet, because the protocol asks a
+person to check 50 answers first. The maintainer has approved a second run on
+Claude Sonnet 5.6. B and C are not approved.
 
 The question, from the maintainer: if this project's pilots find no real lift,
 can we re-test existing papers, such as Hindsight's, and see how they showed
@@ -164,6 +165,27 @@ python replicate.py prepare OUT AMB
 python replicate.py run OUT /path/to/claude --stop-usd 15 --questions 1   # check
 python replicate.py run OUT /path/to/claude --stop-usd 15
 python replicate.py score OUT
+```
+
+#### Second run, on Claude Sonnet 5.6
+
+Written 2027-01-01, before any Sonnet call and **after** the provisional Haiku
+scores were seen. It asks whether the Haiku result depends on the model.
+
+- All 500 questions, with arms 1 and 4 only, because those decide the rule above.
+  The rule, prompts, question order and effort are unchanged.
+- Sonnet answers and grades. The output cap is 8,192 tokens instead of 4,096, so
+  that longer thinking is not cut off.
+- It stops at $160 at list price. The estimate is about $146: 134,000 input
+  tokens per question, measured in the Haiku run, plus output and grading.
+- It will span several plan windows. Finished answers are kept between them, and
+  scores are not looked at until the run ends.
+- The Haiku batch must be scored with the code it was prepared with
+  (commit `7254fe8`).
+
+```bash
+python replicate.py prepare OUT AMB --model claude-sonnet-5-6 --arms hindsight search-dated-equal
+python replicate.py run OUT /path/to/claude --stop-usd 160
 ```
 
 ### B. The coding benchmark with a search arm

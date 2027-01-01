@@ -1,21 +1,21 @@
 """Replication A of README.md: LongMemEval with a fair search baseline.
 
-    python replicate.py prepare OUT AMB
+    python replicate.py prepare OUT AMB [--model MODEL] [--arms ARM ...]
     python replicate.py run OUT CLAUDE_EXE --stop-usd 15 [--workers 4] [--questions N]
     python replicate.py score OUT
 
 AMB is a clone of vectorize-io/agent-memory-benchmark at commit AMB_COMMIT.
 ``prepare`` and ``score`` call no model. ``run`` answers each question once per
-arm with Claude Haiku 5.5 through the signed-in Claude Code, using the adapter
+arm with the batch's model through the signed-in Claude Code, using the adapter
 of the distractor experiment, and has the same model grade each answer. The
 grader is not told the arm.
 
-Questions run in a fixed random order and all four arms of a question run
-together, so a run that stops at the budget still leaves a balanced sample. A
-finished answer or grade is never requested again. A failed call is logged and
-may be tried on a later ``run``. Timeouts and failures that were billed count
-towards MAX_ATTEMPTS, after which the answer counts as wrong; plan limits and
-sign-in problems do not count. Three failures in a row pause the run.
+Questions run in a fixed random order and all arms of a question run together,
+so a run that stops at the budget still leaves a balanced sample. A finished
+answer or grade is never requested again. A failed call is logged and may be
+tried on a later ``run``. Timeouts and failures that were billed count towards
+MAX_ATTEMPTS, after which the answer counts as wrong; plan limits and sign-in
+problems do not count. Three failures in a row pause the run.
 """
 
 import argparse
@@ -34,8 +34,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 AMB_COMMIT = "f98e7c5a78f61a1f63fbfde71189f4d21dfcfbf2"
-MODEL = "claude-haiku-5-5"
-SETTINGS = {"effort": "medium", "max_tokens": 4096}
+MODELS = {
+    "claude-haiku-5-5": {"effort": "medium", "max_tokens": 4096},
+    "claude-sonnet-5-6": {"effort": "medium", "max_tokens": 8192},
+}
 TIMEOUT_SECONDS = 300
 SEED = 20261231
 MAX_ATTEMPTS = 3
@@ -115,7 +117,10 @@ def keyword_search(question, sessions, size):
     return render([dated(passages[i][1], passages[i][0]) for i in chosen])
 
 
-def prepare(out, amb):
+def prepare(out, amb, model, arms):
+    if not {"hindsight", "search-dated-equal"} <= set(arms):
+        raise SystemExit("the rule set in advance needs hindsight and search-dated-equal")
+    arms = [arm for arm in ARMS if arm in arms]
     head = subprocess.run(
         ["git", "-C", str(amb), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
     ).stdout.strip()
@@ -142,7 +147,7 @@ def prepare(out, amb):
 
     (out / "prompts").mkdir(parents=True)
     (out / "receipts").mkdir()
-    plan, sizes = [], dict.fromkeys(ARMS, 0)
+    plan, sizes = [], dict.fromkeys(arms, 0)
     for query in queries:
         qid, text, own = query["id"], query["query"], sessions[query["user_id"]]
         contexts = {arm: published[arm][qid] for arm in published}
@@ -150,11 +155,11 @@ def prepare(out, amb):
         contexts["search-dated-equal"] = keyword_search(text, own, len(contexts["hindsight"]))
         prompts = {
             arm: answer_prompt(None, text, contexts[arm], "open", "s", meta=query["meta"])
-            for arm in ARMS
+            for arm in arms
         }
         with gzip.open(out / "prompts" / f"{qid}.json.gz", "wt", encoding="utf-8") as handle:
             json.dump(prompts, handle)
-        for arm in ARMS:
+        for arm in arms:
             sizes[arm] += len(prompts[arm])
         grade = grade_prompt_for(None, query["meta"]["question_type"])
         plan.append(
@@ -169,11 +174,12 @@ def prepare(out, amb):
                 ).hexdigest(),
             }
         )
-    text = json.dumps({"model": MODEL, "settings": SETTINGS, "questions": plan}, indent=1)
+    batch = {"model": model, "settings": MODELS[model], "arms": arms, "questions": plan}
+    text = json.dumps(batch, indent=1)
     (out / "plan.json").write_text(text, encoding="utf-8")
     frozen = {"code": digest(CODE), "plan": digest([out / "plan.json"])}
     (out / "frozen.json").write_text(json.dumps(frozen, indent=1), encoding="utf-8")
-    print(f"{len(plan)} questions, {len(plan) * len(ARMS)} answers and as many grades prepared")
+    print(f"{len(plan)} questions, {len(plan) * len(arms)} answers and as many grades prepared")
     for arm, size in sizes.items():
         print(f"  {arm}: {size / len(plan):,.0f} characters per prompt")
 
@@ -182,7 +188,7 @@ def frozen_plan(out):
     frozen = json.loads((out / "frozen.json").read_text(encoding="utf-8"))
     if frozen != {"code": digest(CODE), "plan": digest([out / "plan.json"])}:
         raise SystemExit("code or plan changed after prepare")
-    return json.loads((out / "plan.json").read_text(encoding="utf-8"))["questions"]
+    return json.loads((out / "plan.json").read_text(encoding="utf-8"))
 
 
 def used_up(receipts):
@@ -207,7 +213,9 @@ def read_receipts(out):
 
 
 class Run:
-    def __init__(self, out, claude, stop_usd):
+    def __init__(self, out, claude, stop_usd, batch):
+        self.model, self.settings = batch["model"], batch["settings"]
+        self.arms = batch["arms"]
         self.out, self.claude, self.stop_usd = out, claude, stop_usd
         self.lock = threading.Lock()
         done = read_receipts(out)
@@ -231,13 +239,14 @@ class Run:
                 return None
             attempt = self.attempts[name] = self.attempts.get(name, 0) + 1
         request = {
-            "model": MODEL,
-            "settings": SETTINGS,
+            "model": self.model,
+            "settings": self.settings,
             "prompt": prompt,
             "timeout_seconds": TIMEOUT_SECONDS,
         }
-        result = adapter.call(request, self.claude, adapter.environment(SETTINGS["max_tokens"]))
-        right_model = (result.get("model") or "").startswith(MODEL)
+        environment = adapter.environment(self.settings["max_tokens"])
+        result = adapter.call(request, self.claude, environment)
+        right_model = (result.get("model") or "").startswith(self.model)
         cut_off = result.get("stop_reason") == "max_tokens"
         ok = right_model and (result.get("answer") is not None or cut_off)
         for bulky in ("provider_response", "argv", "environment"):
@@ -261,7 +270,7 @@ class Run:
         if hashlib.sha256(path.read_bytes()).hexdigest() != item["prompts_sha256"]:
             raise SystemExit(f"{path} changed after prepare")
         prompts = json.loads(gzip.decompress(path.read_bytes()))
-        for arm in ARMS:
+        for arm in self.arms:
             answer = self.ask(f"{item['id']}.{arm}.answer", prompts[arm])
             if answer and answer.get("answer"):
                 grade_prompt = item["grade_prompt"].replace("<<ANSWER>>", answer["answer"])
@@ -269,8 +278,9 @@ class Run:
 
 
 def run(out, claude, stop_usd, workers, questions):
-    plan = frozen_plan(out)[:questions]
-    state = Run(out, claude, stop_usd)
+    batch = frozen_plan(out)
+    plan = batch["questions"][:questions]
+    state = Run(out, claude, stop_usd, batch)
     with ThreadPoolExecutor(workers) as pool:
         for i, _ in enumerate(pool.map(state.question, plan), 1):
             if i % 25 == 0 and not state.stopped:
@@ -278,14 +288,14 @@ def run(out, claude, stop_usd, workers, questions):
     print(f"{state.stopped or 'done'}; ${state.spent:.2f} at list price")
 
 
-def outcomes(plan, receipts):
+def outcomes(plan, receipts, arms):
     """Questions with an outcome in every arm: {id: {arm: correct}}, plus counts of gaps."""
     finished = {r["name"]: r["result"] for r in receipts if r["ok"]}
     given_up = used_up(receipts)
     results, unusable = {}, 0
     for item in plan:
         row = {}
-        for arm in ARMS:
+        for arm in arms:
             name = f"{item['id']}.{arm}"
             answer = finished.get(f"{name}.answer")
             grade = finished.get(f"{name}.grade")
@@ -296,7 +306,7 @@ def outcomes(plan, receipts):
             elif given_up & {f"{name}.answer", f"{name}.grade"}:
                 unusable += 1
                 row[arm] = False
-        if len(row) == len(ARMS):
+        if len(row) == len(arms):
             results[item["id"]] = row
     return results, unusable
 
@@ -310,9 +320,10 @@ def verdict(low, diff, high):
 
 
 def score(out):
-    plan = frozen_plan(out)
+    batch = frozen_plan(out)
+    plan, arms = batch["questions"], batch["arms"]
     receipts = read_receipts(out)
-    results, unusable = outcomes(plan, receipts)
+    results, unusable = outcomes(plan, receipts, arms)
     kinds = {item["id"]: item["type"] for item in plan}
     cost = sum(r["result"].get("list_price_usd") or 0 for r in receipts)
     print(f"{len(results)} of {len(plan)} questions complete, ${cost:.2f} at list price")
@@ -333,9 +344,11 @@ def score(out):
         if not ids:
             continue
         print(f"\n{label} (n={len(ids)})")
-        for arm in ARMS:
+        for arm in arms:
             print(f"  {arm:20} {100 * sum(results[q][arm] for q in ids) / len(ids):5.1f}%")
         for a, b in contrasts:
+            if not {a, b} <= set(arms):
+                continue
             diff, low, high, p = reanalyse.paired([(results[q][a], results[q][b]) for q in ids])
             print(f"  {a} minus {b}: {diff:+.1f} [{low:+.1f}, {high:+.1f}] p={p:.2g}")
             if label == "all questions" and (a, b) == contrasts[1]:
@@ -373,6 +386,8 @@ def main():
     for name in ("prepare", "run", "score"):
         commands.add_parser(name).add_argument("out", type=Path)
     commands.choices["prepare"].add_argument("amb", type=Path)
+    commands.choices["prepare"].add_argument("--model", choices=MODELS, default="claude-haiku-5-5")
+    commands.choices["prepare"].add_argument("--arms", nargs="+", choices=ARMS, default=ARMS)
     commands.choices["run"].add_argument("claude")
     commands.choices["run"].add_argument("--stop-usd", type=float, required=True)
     commands.choices["run"].add_argument("--workers", type=int, default=4)

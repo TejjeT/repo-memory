@@ -88,7 +88,9 @@ def batch(tmp_path):
                 "prompts_sha256": sha,
             }
         )
-    (tmp_path / "plan.json").write_text(replicate.json.dumps({"questions": plan}))
+    model = "claude-haiku-5-5"
+    whole = {"model": model, "settings": replicate.MODELS[model], "arms": list(replicate.ARMS)}
+    (tmp_path / "plan.json").write_text(replicate.json.dumps({**whole, "questions": plan}))
     frozen = {
         "code": replicate.digest(replicate.CODE),
         "plan": replicate.digest([tmp_path / "plan.json"]),
@@ -124,6 +126,29 @@ def test_run_and_score_without_a_model(batch, monkeypatch, capsys):
     assert "2 of 2 questions complete, $0.16" in output
     assert "hindsight minus search-dated-equal: +100.0" in output
     assert "hindsight" not in (batch / "check.csv").read_text().splitlines()[0]
+
+
+def test_two_arm_batch_on_another_model(batch, monkeypatch, capsys):
+    whole = replicate.json.loads((batch / "plan.json").read_text())
+    whole |= {"model": "claude-sonnet-5-6", "arms": ["hindsight", "search-dated-equal"]}
+    (batch / "plan.json").write_text(replicate.json.dumps(whole))
+    frozen = replicate.json.loads((batch / "frozen.json").read_text())
+    frozen["plan"] = replicate.digest([batch / "plan.json"])
+    (batch / "frozen.json").write_text(replicate.json.dumps(frozen))
+    asked = []
+
+    def call(request, claude, env):
+        asked.append(request["model"])
+        return reply('{"correct": true}', model=request["model"])
+
+    monkeypatch.setattr(replicate.adapter, "call", call)
+    replicate.run(batch, "claude", 15, 1, None)
+    assert asked == ["claude-sonnet-5-6"] * 8
+    replicate.score(batch)
+    output = capsys.readouterr().out
+    assert "2 of 2 questions complete" in output
+    assert "hindsight minus search-dated-equal: +0.0" in output
+    assert "search-published" not in output
 
 
 def test_run_stops_at_the_budget(batch, monkeypatch, capsys):
