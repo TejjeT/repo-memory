@@ -29,7 +29,7 @@ outcomes: [pilot-2.csv](pilot-2.csv). Plan: [PROTOCOL-2.md](../PROTOCOL-2.md).
    224 tasks, before any upkeep.
 4. **Search did better than pilot 1 suggested.** There, the rule reached the agent in 1 of 8
    undocumented trials. Here, matching text reached it in 64 of 80 `records` trials. Pilot 1
-   had only four such rules, and two of them were hard to find here too or already known.
+   had only four such rules; one case was invalid and the model already knew another.
 
 ## Why company sources still missed
 
