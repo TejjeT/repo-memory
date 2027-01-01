@@ -199,7 +199,10 @@ patent filing. The plan is #38.
     (2026-12-31, 96 trials, messier records): 0/20 against 20/20 for each of the
     three. Search left curation nothing to add for Claude Sonnet 5.6.
     Next is a [frozen pilot plan](../research/experiments/public-records/PROTOCOL.md)
-    on GitLab's real merge requests and guidelines; approved up to $30, not yet run.
+    on GitLab's real merge requests and guidelines; [pilot 1](../research/experiments/public-records/results/PILOT-1.md)
+    (2027-01-01, 112 trials): on 8 documented rules the guidelines got 15/16 and
+    searching merge requests 12/16; on 4 undocumented rules search found the rule
+    in 1 of 8 trials. Too small for a verdict, and one case was invalid.
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).

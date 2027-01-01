@@ -1,7 +1,7 @@
 # Does a real company's context repository beat searching its records? Plan
 
-Extends issue #33. **Status: v0.2, 2026-12-31, frozen for the pilot. No
-model has been called.** Each batch records a checksum of this file, the cases, the
+Extends issue #33. **Status: v0.2, 2026-12-31, frozen for the pilot.
+[Pilot 1](results/PILOT-1.md) ran on 2027-01-01.** Each batch records a checksum of this file, the cases, the
 runner and the fetched records, and refuses to continue if one changes.
 
 It follows [two pilots on an invented company](../org-memory/PROTOCOL.md) in
@@ -125,9 +125,9 @@ plan's limits.
       one shared copy of the 26,000 files. After every trial the runner compares
       each file's size and modification time with the start and stops on any
       difference. The full checksum is checked before every command.
-- [ ] Rerun the confinement test on the computer that runs the pilot.
-- [ ] Fetch and seal the records there.
-- [ ] One trial first, then the rest.
+- [x] Rerun the confinement test on the computer that runs the pilot.
+- [x] Fetch and seal the records there (26,733 files, checksum `60d08baf55d7...`).
+- [x] One trial first, then the rest.
 
 Fetched text stays out of this repository; [sources.py](sources.py) downloads it
 again and leaves out author names and mentions. The guidelines are pinned to
