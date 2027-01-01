@@ -178,11 +178,12 @@ patent filing. The plan is #38.
    ready; the maintainer's labels are pending. Model-generated labels do not
    count. Reporting agreement needs a second reviewer.
 9. **Protocols ready for a model and budget**:
-   - **#43 distractor experiment** — protocol frozen 2026-12-31 after four
-     uncounted 220-call pilots (two on Claude Sonnet 5.6, two on Claude Haiku
-     5.5), in which no model gave a stale or overridden value when the governing
-     rule was delivered too. The counted study (three arms, 2,640 calls per
-     model) has not run.
+   - **#43 distractor experiment** — done 2027-01-01
+     ([results](../research/experiments/distractor/RESULTS.md)). Filters are
+     adequate at the tested counts: delivering stale or overridden rules next to
+     the governing one raised errors by 0.7 points (Claude Sonnet 5.6) and 0.1
+     points (Claude Haiku 5.5), below the 5-point margin. Synthetic records with
+     complete links only.
    - **#42 external benchmark (VibeMemBench)** — does verified experience help
      a frontier model, and does delivering it as a tool cost anything? 888
      agent runs per model; needs a Docker host.
