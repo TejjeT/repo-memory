@@ -52,6 +52,14 @@ The useful output of research is clarity, not competitive theater.
 
 ## Current evaluation slice
 
+[Company memory study](experiments/org-memory/PROTOCOL.md) (draft, 2026-12-29,
+issue #33): do a context repository, an automatic memory or repo-memory beat
+searching a company's ordinary records? [Pilot 1](experiments/org-memory/results/PILOT-1.md)
+could not tell them apart: all three scored 16/18 against 0/18 for code alone.
+[Pilot 2](experiments/org-memory/results/PILOT-2.md), with messier records, gave
+20/20 for all three against 0/20. Next, in draft:
+[the same question on GitLab's public records](experiments/public-records/PROTOCOL.md).
+
 [Policy-routing study](experiments/policy-routing/README.md) (2026-10-16,
 issue #5) adds a synthetic cross-repository default/exception task and a
 frozen-input, per-trial MCP collection path. The ordinary-document baseline

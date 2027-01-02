@@ -190,5 +190,28 @@ patent filing. The plan is #38.
    - **#33 timing case study** — descriptive, per case; 141 agentic trials;
      marker scanner and leak-checked checkouts built.
 
+10. **Company memory study** (#33, 2026-12-29) — draft
+    [protocol](../research/experiments/org-memory/PROTOCOL.md) with 12 pilot
+    cases across six invented repositories, four working arms, scoring and
+    analysis. Tests finding, updating and reusing rules across teams against
+    searchable records. [Pilot 1](../research/experiments/org-memory/results/PILOT-1.md)
+    (2026-12-30, 96 trials): code only 0/18; records, context repository and
+    repo-memory 16/18 each. Search alone was too strong for the cases to
+    separate them. [Pilot 2](../research/experiments/org-memory/results/PILOT-2.md)
+    (2026-12-31, 96 trials, messier records): 0/20 against 20/20 for each of the
+    three. Search left curation nothing to add for Claude Sonnet 5.6.
+    Next is a [frozen pilot plan](../research/experiments/public-records/PROTOCOL.md)
+    on GitLab's real merge requests and guidelines; [pilot 1](../research/experiments/public-records/results/PILOT-1.md)
+    (2027-01-01, 112 trials): on 8 documented rules the guidelines got 15/16 and
+    searching merge requests 12/16; on 4 undocumented rules search found the rule
+    in 1 of 8 trials. Too small for a verdict, and one case was invalid.
+    [Pilot 2](../research/experiments/public-records/results/PILOT-2.md) (2027-01-01,
+    352 trials, 40 rules stated only in merge requests): code only 9/80, searching
+    merge requests 65/80, notes distilled from them 67/80, both 71/80. Notes against
+    search is inconclusive (+2 points, -9 to +12). Most remaining misses were rules
+    the agent never thought to look for.
+    [Pilot 3](../research/experiments/public-records/PROTOCOL-3.md) is built and has
+    not run: does showing the notes that match a file beat leaving them to search?
+
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).
