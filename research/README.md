@@ -99,3 +99,10 @@ assesses what this and the earlier ties mean for papers and patents.
   [external benchmark study](experiments/external-benchmark/PROTOCOL.md)
   (#42) and [timing case study](experiments/org-context-timing/PROTOCOL.md)
   (#33).
+- [New memory mechanisms](experiments/memory-mechanisms/README.md)
+  (2026-12-31): forward search from an old rule tied with query expansion and
+  was dropped; a deniable "under review" flag for hidden replacements held in
+  simulation. No model was called.
+- [Recall notices](experiments/recall-notices/README.md) (2026-12-31): a record of
+  which rules shaped each change found no more affected code than code search
+  (60 of 60 each), so it was dropped. One model, a small invented company.

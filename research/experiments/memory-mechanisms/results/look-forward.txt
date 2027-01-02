@@ -1,0 +1,58 @@
+
+RFC, changing documents found in 10 results (n=2279)
+  bm25: 61.5% | look-forward +2.7 (+1.5 to +3.9)
+  dense: 56.0% | look-forward +8.1 (+6.8 to +9.4)
+  fused: 61.5% | look-forward +2.7 (+1.6 to +3.7)
+  fused+feedback: 64.0% | look-forward +0.1 (-0.8 to +1.0)  <- best other
+  fused+recent: 58.9% | look-forward +5.2 (+4.0 to +6.5)
+  look-forward: 64.1%
+
+  only 'updates' (n=1166)
+  bm25: 38.0% | look-forward +2.6 (+0.7 to +4.5)
+  dense: 29.8% | look-forward +10.8 (+8.7 to +12.8)
+  fused: 35.6% | look-forward +4.9 (+3.2 to +6.6)
+  fused+feedback: 38.9% | look-forward +1.6 (+0.1 to +3.1)
+  fused+recent: 39.1% | look-forward +1.5 (-0.2 to +3.2)  <- best other
+  look-forward: 40.5%
+
+  only 'obsoletes' (n=1280)
+  bm25: 82.3% | look-forward +2.5 (+1.0 to +4.1)
+  dense: 79.6% | look-forward +5.2 (+3.6 to +6.9)
+  fused: 84.5% | look-forward +0.4 (-1.0 to +1.7)
+  fused+feedback: 86.4% | look-forward -1.6 (-2.7 to -0.5)  <- best other
+  fused+recent: 76.3% | look-forward +8.5 (+6.8 to +10.2)
+  look-forward: 84.8%
+
+  changer's abstract names the old RFC (exploratory) (n=1177)
+  bm25: 71.9% | look-forward +2.0 (+0.3 to +3.8)
+  dense: 64.5% | look-forward +9.4 (+7.6 to +11.4)
+  fused: 71.3% | look-forward +2.6 (+1.0 to +4.2)
+  fused+feedback: 73.5% | look-forward +0.4 (-0.8 to +1.7)  <- best other
+  fused+recent: 70.9% | look-forward +3.0 (+1.2 to +4.8)
+  look-forward: 73.9%
+
+  changer's abstract does not name it (exploratory) (n=1379)
+  bm25: 47.9% | look-forward +3.4 (+1.7 to +5.1)
+  dense: 44.4% | look-forward +6.9 (+5.2 to +8.6)
+  fused: 48.6% | look-forward +2.7 (+1.3 to +4.2)
+  fused+feedback: 51.7% | look-forward -0.4 (-1.7 to +0.9)  <- best other
+  fused+recent: 44.8% | look-forward +6.5 (+4.8 to +8.2)
+  look-forward: 51.3%
+
+old RFC itself found: {'bm25': np.float64(97.1), 'dense': np.float64(96.2), 'fused': np.float64(97.8), 'fused+feedback': np.float64(98.0), 'fused+recent': np.float64(80.3), 'look-forward': np.float64(96.7)}
+
+LongMemEval-M, latest evidence session found (n=72)
+  bm25: 98.6% | look-forward -1.4 (-5.6 to +2.8)  <- best other
+  dense: 87.5% | look-forward +9.7 (+2.8 to +16.7)
+  fused: 98.6% | look-forward -1.4 (-4.2 to +0.0)
+  fused+feedback: 97.2% | look-forward +0.0 (+0.0 to +0.0)
+  fused+recent: 98.6% | look-forward -1.4 (-5.6 to +2.8)
+  look-forward: 97.2%
+
+  every evidence session found (n=72)
+  bm25: 97.2% | look-forward -4.2 (-11.1 to +2.8)  <- best other
+  dense: 84.7% | look-forward +8.3 (+2.8 to +15.3)
+  fused: 97.2% | look-forward -4.2 (-9.7 to +0.0)
+  fused+feedback: 94.4% | look-forward -1.4 (-4.2 to +0.0)
+  fused+recent: 65.3% | look-forward +27.8 (+16.7 to +38.9)
+  look-forward: 93.1%

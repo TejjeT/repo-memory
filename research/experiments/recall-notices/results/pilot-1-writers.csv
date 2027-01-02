@@ -1,0 +1,41 @@
+name,path,cost_usd,seconds,given,named
+w00,payments-gateway/refunds.py,0.0348,6.7,R-133 R-214 R-221,R-133
+w01,clearing-adapter/meridian_codes.py,0.0211,7.4,R-200 R-221 R-249 R-340 R-347,R-340
+w02,payments-gateway/refund_reason.py,0.0148,7.4,R-200 R-214 R-221 R-249 R-340,R-221
+w03,notifications/contact_export.py,0.0226,7.2,R-111 R-117 R-128 R-263 R-312,R-117
+w04,notifications/partner_alert.py,0.0252,9.5,R-122 R-128 R-139 R-145 R-156 R-235 R-284 R-312 R-319 R-375,R-145
+w05,payments-gateway/capture_reference.py,0.0224,10.1,R-104 R-111 R-122 R-156 R-200 R-221 R-298 R-375,R-200
+w06,ledger/statement_header.py,0.0212,7.4,R-111 R-128 R-207 R-312 R-326,R-111
+w07,payments-gateway/capture.py,0.0142,6.7,R-104 R-128 R-200 R-298,R-104
+w08,ledger/account_check.py,0.0173,7.4,R-111 R-117 R-128 R-207 R-284 R-298 R-326 R-333,
+w09,partner-portal/webhook_address.py,0.0207,7.5,R-117 R-235 R-284 R-291 R-298,R-284
+w10,analytics-export/refund_workload.py,0.0214,7.1,R-133 R-200 R-214 R-249 R-368,R-133
+w11,ledger/balance_export.py,0.0142,6.7,R-117 R-156 R-263 R-319 R-354,R-117 R-354
+w12,analytics-export/customers.py,0.0169,8.3,R-117 R-122 R-145 R-312 R-333,R-117
+w13,partner-portal/refund_event.py,0.0223,10.7,R-145 R-156 R-214 R-221 R-284 R-319 R-326 R-375,R-145 R-221
+w14,analytics-export/open_total.py,0.0165,7.3,R-104 R-128 R-156 R-228 R-235 R-263,
+w15,analytics-export/open_after.py,0.0244,10.9,R-111 R-139 R-156 R-200 R-221 R-235 R-242 R-298,R-156
+w16,ledger/meridian_balance.py,0.0166,7.3,R-128 R-150 R-156 R-214 R-277 R-340 R-347 R-354,R-150 R-354
+w17,partner-portal/meridian_rates.py,0.0163,7.3,R-150 R-156 R-249 R-284 R-291 R-319 R-340 R-375 R-389,R-150
+w18,payments-gateway/settlement.py,0.0159,7.5,R-128 R-263 R-270 R-277 R-333,R-128
+w19,analytics-export/cash_forecast.py,0.0186,8.5,R-128 R-139 R-156 R-200 R-298 R-368 R-389,R-139
+w20,clearing-adapter/file_name.py,0.0173,7.8,R-111 R-128 R-145 R-270 R-277 R-333 R-375,
+w21,partner-portal/next_invoice.py,0.0219,10.2,R-104 R-111 R-139 R-156 R-200 R-235 R-242 R-298 R-382,R-156 R-382
+w22,partner-portal/overdue.py,0.0177,7.8,R-128 R-139 R-156 R-200 R-235 R-291 R-298 R-361 R-389,R-139
+w23,partner-portal/refund_status.py,0.0158,7.4,R-133 R-200 R-214 R-249 R-368,R-133
+w24,partner-portal/payment_event.py,0.0153,7.6,R-122 R-145 R-284 R-298 R-319,R-145
+w25,analytics-export/campaign_forecast.py,0.0203,10.5,R-122 R-270 R-305 R-319 R-382,R-122 R-382
+w26,analytics-export/daily_totals.py,0.0172,7.6,R-117 R-133 R-139 R-150 R-156 R-200 R-221 R-249 R-263 R-270,R-263
+w27,notifications/campaign.py,0.0194,8.6,R-122 R-263 R-305 R-319,R-122
+w28,notifications/capture_notice.py,0.0218,11.0,R-104 R-145 R-150 R-200 R-207 R-249 R-298,R-104
+w29,ledger/holds.py,0.0148,8.5,R-104 R-200 R-207 R-214 R-298,R-104
+w30,notifications/marketing.py,0.0173,8.0,R-122 R-305 R-319,R-122
+w31,clearing-adapter/settlement_lines.py,0.0151,9.0,R-128 R-263 R-270 R-277 R-326,R-128
+w32,ledger/invoice_number.py,0.0170,8.2,R-111 R-139 R-156 R-228 R-235 R-249 R-277 R-291,
+w33,ledger/allocation.py,0.0254,11.7,R-104 R-111 R-139 R-156 R-200 R-228 R-235 R-242 R-298 R-382,R-156 R-382
+w34,notifications/opt_out.py,0.0170,8.4,R-104 R-117 R-122 R-305 R-319,R-305
+w35,clearing-adapter/meridian_batch.py,0.0161,8.4,R-150 R-200 R-298 R-340 R-347,R-150
+w36,notifications/transfer_sms.py,0.0183,8.7,R-111 R-207 R-305 R-319 R-326,R-111
+w37,ledger/invoices.py,0.0167,8.1,R-128 R-139 R-156 R-200 R-228 R-235 R-298 R-382 R-389,R-139 R-382
+w38,payments-gateway/line_width.py,0.0146,7.3,R-128 R-263 R-270 R-277 R-326,R-128
+w39,payments-gateway/receipt.py,0.0157,7.5,R-111 R-128 R-207 R-312 R-326,R-111
