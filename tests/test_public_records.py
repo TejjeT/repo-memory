@@ -324,3 +324,91 @@ def test_installed_claude_code_distills_without_tools(tmp_path):
     asked = [b for b in bodies if '<change id=\\"7\\">' in json.dumps(b.get("messages"))]
     assert asked and all(b["model"] == distill.MODEL and not b.get("tools") for b in asked)
     assert distill.SYSTEM in "\n".join(x["text"] for x in asked[-1]["system"])
+
+
+# --- third pilot: rules put in front of the agent before it edits ------------
+
+THIRD = run.cases_3.CASES
+RULES = [c for c in THIRD if c.kind != "control"]
+
+
+@pytest.mark.parametrize("case", RULES, ids=lambda c: c.id)
+def test_the_third_checks_tell_outcomes_apart_and_give_nothing_away(case):
+    assert cases.outcome(case, case.reference) == "correct"
+    assert cases.outcome(case, case.starter) == cases.outcome(case, {}) == "broken"
+    assert cases.outcome(case, case.naive) == "missed_rule"
+    assert case.giveaways and case.rule and case.source
+    seen = (case.prompt + "\n".join(case.starter.values())).lower()
+    assert not [g for g in case.giveaways if g.lower() in seen]
+
+
+def test_the_third_pilot_uses_enough_rules_and_none_of_the_earlier_ones():
+    assert len({c.id for c in THIRD}) == len(THIRD)
+    assert len({c.source for c in RULES}) == len(RULES) >= run.analyze.MIN_CASES
+    assert not {c.source for c in RULES} & {c.source for c in (*cases.CASES, *SECOND) if c.source}
+    hints = re.compile(r"\b(rules?|conventions?|guidelines?|notes\b|our way|usual way)", re.I)
+    assert [c.id for c in RULES if hints.search(c.prompt)] == ["ai-by-group"]  # a user's rule
+
+
+@pytest.fixture
+def scoped(tmp_path):
+    """Notes with a scope: one from the same folder, one enforced for Ruby, one for Vue."""
+    root = tmp_path / "scoped"
+    changes = {1: ["app/services/projects/star_service.rb"], 2: ["rubocop/cop/gon.rb", "lib/a.rb"],
+               3: ["eslint.config.mjs", "app/x.vue"]}
+    changes |= {n: [f"doc/page_{n}.md"] for n in range(10, 80)}
+    (root / "notes").mkdir(parents=True)
+    (root / "changes").mkdir()
+    (root / "changes/files.json").write_text(json.dumps(changes), encoding="utf-8")
+    (root / "notes/all.md").write_text("# All\n\n" + "".join(
+        f"- 2026-10-01 [!{n}](https://example.com/{n}): Rule number {n}.\n" for n in changes),
+        encoding="utf-8")
+    (root / "seal-3.json").write_text("{}", encoding="utf-8")
+    return root
+
+
+def _numbers(lines) -> list[int]:
+    return [int(re.search(r"\[!(\d+)]", x)[1]) for x in lines]
+
+
+def test_notes_are_picked_by_path_and_enforced_ones_by_kind_of_file(scoped):
+    matcher = run.match.Matcher(scoped)
+    picked = _numbers(matcher.pick("app/services/projects/star_label.rb", "Say who starred it"))
+    assert picked[0] == 1 and 2 in picked and len(picked) <= run.match.BEST + run.match.ENFORCED
+    vue = _numbers(matcher.pick("ee/unrelated/thing.vue", "")[run.match.BEST:])
+    assert 2 not in vue and 3 in _numbers(matcher.pick("ee/unrelated/thing.vue", ""))
+    assert picked == _numbers(run.match.Matcher(scoped).pick(
+        "app/services/projects/star_label.rb", "Say who starred it"))
+
+
+def test_kinds_of_files():
+    kinds = {"app/a.rb": "ruby", "spec/a_spec.rb": "spec", "ee/spec/frontend/a_spec.js":
+             "frontend spec", "app/a.vue": "vue", "db/post_migrate/2_a.rb": "migration",
+             "danger/a/Dangerfile": "danger", "app/a.js": "js", "VERSION": "other"}
+    assert {p: run.match.kind(p) for p in kinds} == kinds
+
+
+def test_only_one_arm_is_shown_the_picked_notes(tmp_path, scoped):
+    study, out = run.study(scoped, run.PILOT_3), tmp_path / "batch"
+    made = run.engine.prepare(out, repeats=1, seed=7, cases="pilot-3", study=study)
+    assert len(made["trials"]) == len(THIRD) * 4
+    command = _worker(tmp_path, "print(sorted(p.name for p in shared))\n"
+                                "print(Path('AGENTS.md').read_text(encoding='utf-8'))\n")
+    assert run.engine.run(out, command, 60, study=study) == "done"
+    for t in made["trials"]:
+        said = (out / "private" / t["trial"] / "stdout.txt").read_text(encoding="utf-8")
+        assert said.startswith("[]" if t["arm"] == "code" else "['notes']")
+        assert ("A script picked" in said) == ("Rule number" in said) == (t["arm"] == "shown")
+        assert ("Before you edit" in said) == (t["arm"] == "remind")
+        assert run._REST in said and "changes/files.json" not in said
+    report = run.report(run.engine.score_all(out, study), run.PILOT_3)
+    assert "all rules: shown minus notes: +0 points (+0 to +0, 40 cases)" in report
+    assert set(run.shown(scoped)) == {c.id for c in RULES}
+
+
+def test_the_earlier_pilots_say_what_they_said(tmp_path, sources):
+    case = cases.CASES[0]
+    repo = run.build(case, "records", tmp_path / "t", tmp_path, sources=sources)
+    assert (repo / "AGENTS.md").read_text(encoding="utf-8") == (
+        "# GitLab\n\nPart of the GitLab codebase.\n\n"
+        + run._TELL["records"].format((sources / "records").as_posix()) + "\n")

@@ -7,7 +7,10 @@
     python run.py score OUT SOURCES
 
 ``--pilot 2`` on every command uses the cases of ``cases_2.py`` and the notes that
-``distill.py`` wrote from the same records, in place of the guidelines.
+``distill.py`` wrote from the same records, in place of the guidelines. ``--pilot 3``
+uses ``cases_3.py`` and those notes, and compares searching them with being shown the
+ones that ``match.py`` picks for the file. ``python run.py shown SOURCES --pilot 3``
+tells which rules it picks.
 
 The batch loop, spending stop and Claude Code worker are those of ``org-memory``.
 All trials read one shared copy of the sources. ``seal`` records its checksum;
@@ -26,6 +29,7 @@ import statistics
 import sys
 from collections import Counter
 from dataclasses import dataclass
+from functools import cache, lru_cache
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -35,6 +39,10 @@ _TELL = {
     "docs": "The company's development guidelines are in {}.",
     "notes": "The company's engineering notes, taken from merged changes, are in {}.",
 }
+_REST = "Only the files for your task are here. The rest of GitLab's code exists elsewhere."
+_REMIND = ("Before you edit a file, look in the notes for rules about that kind of file and about "
+           "what your change calls or replaces. Follow the ones that apply.")
+_SHOWN = "A script picked these notes for {}. Follow the ones that apply. Many will not."
 
 
 def _module(name: str, path: Path):
@@ -64,7 +72,10 @@ def _engine():
 cases = _module("public_records_cases", HERE / "cases.py")
 sys.modules["cases"] = cases  # cases_2.py builds on it
 cases_2 = _module("public_records_cases_2", HERE / "cases_2.py")
-del sys.modules["cases"]
+sys.modules["cases_2"] = cases_2
+cases_3 = _module("public_records_cases_3", HERE / "cases_3.py")
+del sys.modules["cases"], sys.modules["cases_2"]
+match = _module("public_records_match", HERE / "match.py")
 engine, analyze = _engine()
 
 
@@ -77,10 +88,7 @@ class Pilot:
     files: tuple[str, ...]
     groups: dict[str, tuple[str, ...]]  # reported name -> kinds of case
     contrasts: tuple[tuple[str, str], ...]
-
-    @property
-    def kinds(self) -> tuple[str, ...]:
-        return self.arms["both"]
+    sealed: tuple[str, ...]  # folders of SOURCES under the seal
 
 
 PILOT_1 = Pilot(
@@ -89,7 +97,8 @@ PILOT_1 = Pilot(
     arms={"code": (), "records": ("records",), "docs": ("docs",), "both": ("records", "docs")},
     seal="seal.json", files=("cases.py", "run.py", "PROTOCOL.md"),
     groups={"documented": ("documented",), "undocumented": ("undocumented",)},
-    contrasts=(("docs", "records"), ("both", "records"), ("both", "docs")))
+    contrasts=(("docs", "records"), ("both", "records"), ("both", "docs")),
+    sealed=("records", "docs"))
 PILOT_2 = Pilot(
     name="pilot-2",
     cases=tuple(cases_2.CASES),
@@ -98,12 +107,22 @@ PILOT_2 = Pilot(
     files=("cases.py", "cases_2.py", "distill.py", "run.py", "PROTOCOL-2.md"),
     groups={"all rules": ("convention", "permission"), "convention": ("convention",),
             "permission": ("permission",)},
-    contrasts=(("notes", "records"), ("both", "records"), ("both", "notes")))
-PILOTS = {1: PILOT_1, 2: PILOT_2}
+    contrasts=(("notes", "records"), ("both", "records"), ("both", "notes")),
+    sealed=("records", "notes"))
+PILOT_3 = Pilot(
+    name="pilot-3",
+    cases=tuple(cases_3.CASES),
+    arms={"code": (), "notes": ("notes",), "remind": ("notes",), "shown": ("notes",)},
+    seal="seal-3.json",
+    files=("cases.py", "cases_2.py", "cases_3.py", "match.py", "run.py", "PROTOCOL-3.md"),
+    groups={"all rules": ("habit", "helper"), "habit": ("habit",), "helper": ("helper",)},
+    contrasts=(("shown", "notes"), ("shown", "remind"), ("remind", "notes")),
+    sealed=("notes", "changes"))
+PILOTS = {1: PILOT_1, 2: PILOT_2, 3: PILOT_3}
 
 
 def _files(sources: Path, pilot: Pilot) -> list[Path]:
-    return sorted(p for kind in pilot.kinds for p in (sources / kind).rglob("*") if p.is_file())
+    return sorted(p for kind in pilot.sealed for p in (sources / kind).rglob("*") if p.is_file())
 
 
 def checksum(sources: Path, pilot: Pilot = PILOT_1) -> str:
@@ -119,13 +138,38 @@ def _glance(sources: Path, pilot: Pilot) -> dict[str, tuple[int, int]]:
             for p in _files(sources, pilot) for s in (p.stat(),)}
 
 
+@lru_cache(maxsize=1)
+def _matcher(sources: Path):
+    return match.Matcher(sources)
+
+
+@cache
+def picked(case_id: str, sources: Path) -> tuple[str, ...]:
+    """The notes that the ``shown`` arm gets: from the file's path, its content and the task."""
+    case = next(c for c in cases_3.CASES if c.id == case_id)
+    (path, text), = case.starter.items()
+    return tuple(_matcher(sources).pick(path, f"{case.prompt} {text}"))
+
+
+def _advice(case, arm: str, sources: Path, pilot: Pilot) -> str:
+    """What pilot 3 adds to AGENTS.md. The earlier pilots stay as they ran."""
+    if pilot is not PILOT_3:
+        return ""
+    extra = f"{_REMIND}\n" if arm == "remind" else ""
+    if arm == "shown":
+        lines = "\n".join(picked(case.id, sources))
+        extra = f"\n{_SHOWN.format(next(iter(case.starter)))}\n\n{lines}\n"
+    return f"{_REST}\n{extra}"
+
+
 def build(case, arm: str, dest: Path, private: Path, *, sources: Path,
           pilot: Pilot = PILOT_1, **_) -> Path:
     if dest.exists():
         raise FileExistsError(dest)
     repo = dest / case.repository
     tell = "\n".join(_TELL[k].format((sources / k).as_posix()) for k in pilot.arms[arm])
-    files = {**case.starter, "AGENTS.md": f"# GitLab\n\nPart of the GitLab codebase.\n\n{tell}\n"}
+    files = {**case.starter, "AGENTS.md": f"# GitLab\n\nPart of the GitLab codebase.\n\n{tell}\n"
+                                          + _advice(case, arm, sources, pilot)}
     for name, text in files.items():
         path = repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,6 +214,17 @@ def captured(sources: Path) -> dict[str, str]:
     return found
 
 
+def shown(sources: Path) -> dict[str, str]:
+    """Where each rule stands in the notes picked for its task. Known before any trial."""
+    places = {}
+    for case in cases_3.CASES:
+        if case.kind != "control":
+            lines = picked(case.id, sources.resolve())
+            place = next((i for i, x in enumerate(lines, 1) if f"[!{case.source}]" in x), None)
+            places[case.id] = f"{place} of {len(lines)}" if place else "missing"
+    return places
+
+
 def report(rows: list[dict], pilot: Pilot = PILOT_1) -> str:
     groups = pilot.groups | {"controls": ("control",)}
     out = [f"| Arm | {' | '.join(groups)} | Cost | Median seconds |",
@@ -198,7 +253,7 @@ def report(rows: list[dict], pilot: Pilot = PILOT_1) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="action", required=True)
-    for action in ("seal", "captured", "prepare", "run", "score"):
+    for action in ("seal", "captured", "shown", "prepare", "run", "score"):
         p = sub.add_parser(action)
         if action in ("prepare", "run", "score"):
             p.add_argument("out", type=Path)
@@ -217,7 +272,7 @@ def main() -> None:
     if a.action == "seal":
         if seal.exists():
             raise SystemExit("already sealed")
-        if missing := [k for k in pilot.kinds if not (a.sources / k).is_dir()]:
+        if missing := [k for k in pilot.sealed if not (a.sources / k).is_dir()]:
             raise SystemExit(f"nothing to seal in {', '.join(missing)}")
         seal.write_text(json.dumps({"files": len(_files(a.sources, pilot)),
                                     "sha256": checksum(a.sources, pilot)}) + "\n",
@@ -226,8 +281,8 @@ def main() -> None:
         return
     if json.loads(seal.read_text(encoding="utf-8"))["sha256"] != checksum(a.sources, pilot):
         raise SystemExit("the sources no longer match their seal")
-    if a.action == "captured":
-        print(json.dumps(captured(a.sources), indent=1))
+    if a.action in ("captured", "shown"):
+        print(json.dumps((captured if a.action == "captured" else shown)(a.sources), indent=1))
         return
     s = study(a.sources, pilot)
     if a.action == "prepare":

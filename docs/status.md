@@ -208,6 +208,8 @@ patent filing. The plan is #38.
     merge requests 65/80, notes distilled from them 67/80, both 71/80. Notes against
     search is inconclusive (+2 points, -9 to +12). Most remaining misses were rules
     the agent never thought to look for.
+    [Pilot 3](../research/experiments/public-records/PROTOCOL-3.md) is built and has
+    not run: does showing the notes that match a file beat leaving them to search?
 
 Landscape since 2026-10-03:
 [landscape-update-2026-12.md](../research/landscape-update-2026-12.md).
